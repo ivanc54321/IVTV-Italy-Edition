@@ -140,8 +140,7 @@
 
 /* Active / Currently Watching Card — Luminous VisionOS Glass + Slow Ambient Glint */
 .surf-channel-item.active,
-.surf-channel-item.is-favorite-card.active,
-.radio-station-card.active {
+.surf-channel-item.is-favorite-card.active {
   background: linear-gradient(
     155deg,
     rgba(255, 255, 255, 0.18) 0%,
@@ -153,6 +152,20 @@
     0 14px 34px rgba(0, 0, 0, 0.46),
     inset 0 1px 0 rgba(255, 255, 255, 0.48),
     0 0 22px rgba(255, 255, 255, 0.12) !important;
+}
+
+.radio-station-card.active {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.09) 55%,
+    rgba(255, 255, 255, 0.14) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 0 24px rgba(255, 255, 255, 0.16) !important;
 }
 
 .surf-channel-item.active::after,
@@ -338,6 +351,20 @@
 /* Subtle glass divider inside homepage cards */
 .channel-card .card-info-body {
   border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* Ensure homepage cards are always clickable & prevent native browser image drag from stealing clicks */
+.channel-card,
+.ranked-poster-item,
+.us-tv-card {
+  cursor: pointer;
+}
+
+.channel-card:not([draggable="true"]) img,
+.ranked-poster-item img,
+.us-tv-card img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 /* Respect Reduced Motion Preferences */

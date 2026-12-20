@@ -153,6 +153,178 @@ class UIController {
       });
     }
 
+    const heroMoviesBtn = document.getElementById('hero-movies-btn');
+    if (heroMoviesBtn) {
+      heroMoviesBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('movies-hub-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => document.getElementById('hydra-search-input')?.focus(), 350);
+      });
+    }
+
+    // Homepage HydraHD Movies & Streaming Cinema Hub
+    const hydraGrid = document.getElementById('hydra-results-grid');
+    const hydraStatus = document.getElementById('hydra-results-status');
+    const hydraBadge = document.getElementById('hydra-results-badge');
+    const hydraSearchForm = document.getElementById('hydra-search-form');
+    const hydraSearchInput = document.getElementById('hydra-search-input');
+    const hydraSearchClear = document.getElementById('hydra-search-clear-btn');
+    const hydraCatPills = document.getElementById('hydra-category-pills');
+    const hydraShieldBtn = document.getElementById('hydra-hub-shield-toggle');
+    const hydraShieldLabel = document.getElementById('hydra-hub-shield-label');
+
+    const escHtml = (str) => String(str || '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
+    const syncHubShieldUI = () => {
+      const isOn = localStorage.getItem('ivtv_hydra_shield_v3') !== '0';
+      if (hydraShieldBtn) hydraShieldBtn.classList.toggle('is-on', isOn);
+      if (hydraShieldLabel) hydraShieldLabel.textContent = isOn ? '🛡 Ad-Shield: ON' : '🛡 Ad-Shield: OFF';
+    };
+    syncHubShieldUI();
+
+    hydraShieldBtn?.addEventListener('click', () => {
+      const next = localStorage.getItem('ivtv_hydra_shield_v3') === '0';
+      try { localStorage.setItem('ivtv_hydra_shield_v3', next ? '1' : '0'); } catch (e) {}
+      if (window.ivtvPlayer) {
+        window.ivtvPlayer.hydraShieldEnabled = next;
+        window.ivtvPlayer.updateHydraShieldUI?.();
+      }
+      syncHubShieldUI();
+      window.showToast?.(next ? '🛡 Ad-Shield enabled for Cinema Theater' : 'Ad-Shield disabled', next ? 'success' : 'info');
+    });
+
+    const renderHydraSkeletons = (count = 6) => {
+      if (!hydraGrid) return;
+      hydraGrid.innerHTML = Array.from({ length: count }).map(() => '<div class="hydra-poster-skeleton"></div>').join('');
+    };
+
+    const renderHydraResults = (data, labelText) => {
+      if (!hydraGrid) return;
+      const items = Array.isArray(data?.items) ? data.items : [];
+      if (hydraStatus) {
+        hydraStatus.textContent = items.length
+          ? `${labelText} • ${items.length} ${items.length === 1 ? 'title' : 'titles'} ready to stream`
+          : `No results found for "${data?.query || ''}"`;
+      }
+      if (hydraBadge) {
+        hydraBadge.textContent = items.length ? `${items.length} Titles` : 'HydraHD On-Demand';
+      }
+
+      if (!items.length) {
+        hydraGrid.innerHTML = `<div class="hydra-empty-state">No movies or series matched your search. Try another title or switch category.</div>`;
+        return;
+      }
+
+      hydraGrid.innerHTML = items.map((item, idx) => {
+        const title = escHtml(item.title);
+        const typeLabel = item.type === 'series' ? 'SERIES' : 'MOVIE';
+        const quality = escHtml(item.quality || 'HD');
+        const year = escHtml(item.year || '');
+        const rating = item.rating ? `★ ${escHtml(item.rating)}` : '';
+        const mediaHtml = item.poster
+          ? `<img class="hydra-poster-img" src="${escHtml(item.poster)}" alt="${title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="hydra-poster-fallback" style="display:none;">${title}</div>`
+          : `<div class="hydra-poster-fallback">${title}</div>`;
+
+        return `
+          <button type="button" class="hydra-poster-card" data-hydra-idx="${idx}" title="Watch ${title} in Theater Mode">
+            <div class="hydra-poster-media">
+              <span class="hydra-poster-badge-tl">${quality}</span>
+              ${rating ? `<span class="hydra-poster-badge-tr">${rating}</span>` : ''}
+              ${mediaHtml}
+              <div class="hydra-poster-play-overlay">
+                <span class="hydra-poster-play-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="hydra-poster-info">
+              <div class="hydra-poster-title">${title}</div>
+              <div class="hydra-poster-sub">
+                <span>${typeLabel}</span>
+                <span>${year}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      hydraGrid.querySelectorAll('.hydra-poster-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const item = items[Number(card.dataset.hydraIdx)];
+          if (item) {
+            window.ivtvPlayer?.openHydraTitle?.(item);
+          }
+        });
+      });
+    };
+
+    const loadHydraBrowse = async (cat = 'trending', query = '') => {
+      if (!hydraGrid) return;
+      renderHydraSkeletons(6);
+      if (hydraStatus) {
+        hydraStatus.textContent = query ? `Searching HydraHD for "${query}"…` : `Loading ${cat} cinema…`;
+      }
+      try {
+        const params = new URLSearchParams();
+        params.set('cat', cat);
+        if (query) params.set('q', query);
+        const res = await fetch(`/api/hydra/browse?${params.toString()}`);
+        const data = await res.json();
+        const label = query
+          ? `Search results for "${query}"`
+          : ({ trending: 'Trending Now', movies: 'Popular Movies', series: 'TV Series', anime: 'Anime' }[cat] || 'Cinema');
+        renderHydraResults(data, label);
+      } catch (err) {
+        if (hydraStatus) hydraStatus.textContent = 'Could not reach HydraHD right now.';
+        hydraGrid.innerHTML = `<div class="hydra-empty-state">Unable to load HydraHD results. Please try again.</div>`;
+      }
+    };
+
+    if (hydraSearchForm && hydraSearchInput) {
+      hydraSearchInput.addEventListener('input', () => {
+        if (hydraSearchClear) {
+          hydraSearchClear.style.display = hydraSearchInput.value.trim() ? 'inline-flex' : 'none';
+        }
+      });
+      hydraSearchClear?.addEventListener('click', () => {
+        hydraSearchInput.value = '';
+        hydraSearchClear.style.display = 'none';
+        const activeCat = hydraCatPills?.querySelector('.hydra-cat-pill.active')?.dataset.hydraCat || 'trending';
+        loadHydraBrowse(activeCat, '');
+      });
+      hydraSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = hydraSearchInput.value.trim();
+        if (!val) {
+          const activeCat = hydraCatPills?.querySelector('.hydra-cat-pill.active')?.dataset.hydraCat || 'trending';
+          loadHydraBrowse(activeCat, '');
+          return;
+        }
+        if (/^https?:\/\/(www\.)?hydrahd\.gd\/(movie|watchseries)\//i.test(val)) {
+          window.ivtvPlayer?.openHydraTitle?.({ url: val, title: 'HydraHD Cinema' });
+          return;
+        }
+        hydraCatPills?.querySelectorAll('.hydra-cat-pill').forEach(p => p.classList.remove('active'));
+        loadHydraBrowse('search', val);
+      });
+    }
+
+    hydraCatPills?.querySelectorAll('.hydra-cat-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        hydraCatPills.querySelectorAll('.hydra-cat-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        if (hydraSearchInput) hydraSearchInput.value = '';
+        if (hydraSearchClear) hydraSearchClear.style.display = 'none';
+        loadHydraBrowse(pill.dataset.hydraCat || 'trending', '');
+      });
+    });
+
+    if (hydraGrid) {
+      loadHydraBrowse('trending', '');
+    }
+
     if (browseBtn) {
       browseBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1055,13 +1227,15 @@ class UIController {
     }
     if (empty) empty.hidden = filteredChannels.length > 0;
 
-    railsContainer.innerHTML = groups.map(group => {
-      const groupChannels = filteredChannels.filter(channel => group.slugs.includes(channel.slug));
-      if (groupChannels.length === 0) return '';
+    this._usTvPages = this._usTvPages || {};
+    const arrowSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>';
 
-      const trackId = `us-tv-track-${group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-      const headingId = `${trackId}-heading`;
-      const cards = groupChannels.map(channel => {
+    const renderGroupCards = (group, groupChannels, page) => {
+      const pageSize = 5;
+      const total = groupChannels.length;
+      const start = page * pageSize;
+      const slice = groupChannels.slice(start, start + pageSize);
+      return slice.map((channel, idx) => {
         const logoUrl = channel.logoUrl.replace('/512px-', '/500px-');
         const fallbackDomain = window.IVTV_US_TV_LOGO_FALLBACK_DOMAINS?.[channel.slug];
         const fallbackUrl = fallbackDomain
@@ -1069,39 +1243,70 @@ class UIController {
           : '';
         const isFav = window.ivtvStorage && window.ivtvStorage.isFavorite(channel.slug);
         const liveProg = window.ivtvEPG ? window.ivtvEPG.getCurrentProgram(channel.slug) : null;
-        const liveLabel = liveProg ? `${escapeHtml(liveProg.title)}` : escapeHtml(channel.category);
+        const liveLabel = liveProg ? `NOW: ${escapeHtml(liveProg.title)}` : escapeHtml(channel.category);
+        const num = String(idx + 1).padStart(2, '0');
+        const totalStr = String(slice.length).padStart(2, '0');
+        const initials = escapeHtml(channel.name.slice(0, 2).toUpperCase());
         return `
-          <article class="us-tv-card playable" role="button" tabindex="0" data-channel-id="${channel.slug}" onclick="window.ivtvPlayer?.openPlayer('${channel.slug}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.ivtvPlayer?.openPlayer('${channel.slug}')}" title="Watch ${escapeHtml(channel.name)} Live${liveProg ? ` - Now: ${escapeHtml(liveProg.title)}` : ''}">
-            <div class="us-tv-card-media">
-              <span class="us-tv-card-tag"><span class="live-pulse-dot" style="width:5px;height:5px;display:inline-block;margin-right:4px;"></span>LIVE HD</span>
-              <button class="card-fav-btn us-tv-fav-btn ${isFav ? 'active' : ''}" 
-                      data-fav-id="${channel.slug}" 
-                      title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
-                      aria-label="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
-                      onclick="event.stopPropagation(); window.UIControllerInstance.handleFavClick('${channel.slug}', this)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                </svg>
-              </button>
-              <div class="us-tv-logo-plate" aria-hidden="true">
-                <span class="us-tv-logo-fallback">${escapeHtml(channel.name.slice(0, 2).toUpperCase())}</span>
-                <img src="${escapeHtml(logoUrl)}" alt="" loading="lazy" decoding="async" data-fallback-src="${escapeHtml(fallbackUrl)}" onerror="if(this.dataset.fallbackSrc &amp;&amp; !this.dataset.fallback){this.dataset.fallback='1';this.src=this.dataset.fallbackSrc}else{this.remove()}">
-              </div>
-              <div class="us-tv-play-overlay">
-                <div class="us-tv-play-badge">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                  <span>WATCH LIVE</span>
+          <article class="cc-card${idx === 0 ? ' active' : ''}" role="button" tabindex="0" data-channel-id="${channel.slug}" onclick="window.ivtvPlayer?.openPlayer('${channel.slug}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.ivtvPlayer?.openPlayer('${channel.slug}')}" title="Watch ${escapeHtml(channel.name)} Live${liveProg ? ` - Now: ${escapeHtml(liveProg.title)}` : ''}">
+            <div class="cc-img" style="background: radial-gradient(circle at 50% 40%, rgba(28, 36, 52, 0.95), rgba(10, 12, 18, 0.98));"></div>
+            <div class="us-tv-cc-logo-wrap" aria-hidden="true">
+              <span class="us-tv-cc-fallback" style="display:none;">${initials}</span>
+              <img src="${escapeHtml(logoUrl)}" alt="" loading="lazy" decoding="async" data-fallback-src="${escapeHtml(fallbackUrl)}" onerror="if(this.dataset.fallbackSrc &amp;&amp; !this.dataset.fallback){this.dataset.fallback='1';this.src=this.dataset.fallbackSrc}else{if(this.previousElementSibling)this.previousElementSibling.style.display='';this.remove()}">
+            </div>
+            <div class="cc-v-title">${escapeHtml(channel.name)}</div>
+            <div class="cc-content">
+              <div class="cc-top-row">
+                <div class="cc-idx">
+                  <span>${num} / ${totalStr}</span>
+                  <span class="radio-live-pill"><span class="radio-live-dot"></span>LIVE HD</span>
+                </div>
+                <div class="cc-top-actions">
+                  <button type="button" class="cc-fav-btn ${isFav ? 'active' : ''}"
+                          data-fav-id="${channel.slug}"
+                          title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
+                          aria-label="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
+                          onclick="event.stopPropagation(); window.UIControllerInstance.handleFavClick('${channel.slug}', this)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </button>
                 </div>
               </div>
-              <div class="us-tv-media-shade"></div>
-            </div>
-            <div class="us-tv-card-copy">
-              <h4>${escapeHtml(channel.name)}</h4>
-              <p class="us-tv-live-prog" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span style="color:var(--accent-neon, #00ff88); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; margin-right: 4px;">NOW:</span>${liveLabel}</p>
+              <div class="cc-meta">
+                <div class="cc-text-group">
+                  <div class="cc-title">${escapeHtml(channel.name)}</div>
+                  <div class="cc-subtitle">${liveLabel}</div>
+                </div>
+                <span class="cc-cta">Watch ${arrowSvg}</span>
+              </div>
             </div>
           </article>
         `;
       }).join('');
+    };
+
+    railsContainer.innerHTML = groups.map(group => {
+      const groupChannels = filteredChannels.filter(channel => group.slugs.includes(channel.slug));
+      if (groupChannels.length === 0) return '';
+
+      const trackId = `us-tv-track-${group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const headingId = `${trackId}-heading`;
+      const pageSize = 5;
+      const totalPages = Math.max(1, Math.ceil(groupChannels.length / pageSize));
+      const page = Math.min(this._usTvPages[trackId] || 0, totalPages - 1);
+      this._usTvPages[trackId] = page;
+      const start = page * pageSize;
+      const cards = renderGroupCards(group, groupChannels, page);
+      const pagerHtml = groupChannels.length > pageSize
+        ? `
+          <div class="radio-accordion-pager" data-ustv-pager="${trackId}">
+            <button type="button" class="radio-pager-btn" data-ustv-prev="${trackId}" ${page <= 0 ? 'disabled' : ''}>‹ Prev</button>
+            <span class="radio-pager-info">${start + 1}–${Math.min(start + pageSize, groupChannels.length)} of ${groupChannels.length}</span>
+            <button type="button" class="radio-pager-btn" data-ustv-next="${trackId}" ${page >= totalPages - 1 ? 'disabled' : ''}>Next ›</button>
+          </div>
+        `
+        : '';
 
       return `
         <section class="us-tv-category-row" aria-labelledby="${headingId}">
@@ -1109,16 +1314,31 @@ class UIController {
             <h3 id="${headingId}">${escapeHtml(group.name)}</h3>
             <span class="us-tv-category-count">${groupChannels.length}</span>
           </div>
-          <div class="carousel-track-wrapper">
-            <button class="carousel-nav-btn prev" data-target="${trackId}" title="Previous ${escapeHtml(group.name)} channels" aria-label="Scroll ${escapeHtml(group.name)} channels left">‹</button>
-            <div class="carousel-track us-tv-rail-track" id="${trackId}" role="list" aria-labelledby="${headingId}" tabindex="0">
-              ${cards}
-            </div>
-            <button class="carousel-nav-btn next" data-target="${trackId}" title="Next ${escapeHtml(group.name)} channels" aria-label="Scroll ${escapeHtml(group.name)} channels right">›</button>
+          <div class="cc-cards us-tv-cc-cards" id="${trackId}" role="list" aria-labelledby="${headingId}">
+            ${cards}
           </div>
+          ${pagerHtml}
         </section>
       `;
     }).join('');
+
+    railsContainer.querySelectorAll('.us-tv-cc-cards').forEach((track) => {
+      const cards = Array.from(track.querySelectorAll('.cc-card'));
+      const setActive = (target) => cards.forEach((c) => c.classList.toggle('active', c === target));
+      cards.forEach((card) => {
+        card.addEventListener('mouseenter', () => setActive(card));
+        card.addEventListener('focus', () => setActive(card));
+      });
+    });
+
+    railsContainer.querySelectorAll('[data-ustv-prev], [data-ustv-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const trackId = btn.dataset.ustvPrev || btn.dataset.ustvNext;
+        const delta = btn.dataset.ustvPrev ? -1 : 1;
+        this._usTvPages[trackId] = Math.max(0, (this._usTvPages[trackId] || 0) + delta);
+        this.renderUsTvDirectory(query);
+      });
+    });
 
     this.initCarouselMouseNavigation();
   }
@@ -1721,11 +1941,14 @@ class UIController {
       counterBadge.textContent = `${recentChannels.length} Recent`;
     }
 
-    track.innerHTML = recentChannels.map((ch) => `
-      <div class="channel-card" data-channel-id="${ch.id}" title="${ch.name}">
-        ${this.buildChannelCardInner(ch, false, null, false)}
-      </div>
-    `).join('');
+    track.innerHTML = recentChannels.map((ch) => {
+      const isFav = window.ivtvStorage ? window.ivtvStorage.isFavorite(ch.id) : false;
+      return `
+        <div class="channel-card" data-channel-id="${ch.id}" title="${ch.name}" onclick="window.UIControllerInstance.openCardChannel('${ch.id}')">
+          ${this.buildChannelCardInner(ch, isFav, null, false)}
+        </div>
+      `;
+    }).join('');
 
     this.initCarouselMouseNavigation();
   }
@@ -2609,6 +2832,15 @@ class UIController {
           }
         }
 
+        if (filter === 'movies') {
+          if (window.ivtvPlayer?.openHydraHD) {
+            window.ivtvPlayer.openHydraHD('https://hydrahd.gd/');
+          } else {
+            document.getElementById('movies-hub-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          return;
+        }
+
         if (filter === 'radio') {
           if (window.ivtvRadio) {
             window.ivtvRadio.openStudio('hip-hop');
@@ -2846,6 +3078,41 @@ class UIController {
       }
     });
 
+    // Unified Homepage Channel Card Click & Keyboard Activation (covers Last Watched, Smart Channels, Favorites, Freeview, Sky, News, US TV, Top 10 & Search)
+    const activateHomepageCard = (e) => {
+      const root = e.target.closest('#main-content-flow, #search-results-section');
+      if (!root) return;
+      if (e.target.closest('.card-fav-btn, .smart-tab-del, .carousel-nav-btn, button, a, input, select, label')) return;
+      const card = e.target.closest('.channel-card[data-channel-id], .ranked-card-wrapper[data-channel-id], .us-tv-card[data-channel-id]');
+      if (!card) return;
+      if (
+        card.classList.contains('is-dragging-card') ||
+        this.justDraggedFreeview ||
+        this.justDraggedLiveChannels ||
+        (this.isEditingHomeFavorites && card.closest('#favorites-track'))
+      ) {
+        return;
+      }
+      const parentTrack = card.closest('.carousel-track, .ranked-channels-track');
+      if (parentTrack && parentTrack.classList.contains('is-dragging')) return;
+
+      const chId = card.dataset.channelId;
+      if (chId) {
+        this.openCardChannel(chId);
+      }
+    };
+
+    document.addEventListener('click', activateHomepageCard);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+      const card = e.target.closest?.('.channel-card[data-channel-id], .ranked-card-wrapper[data-channel-id], .us-tv-card[data-channel-id]');
+      if (card && card.closest('#main-content-flow, #search-results-section')) {
+        e.preventDefault();
+        activateHomepageCard(e);
+      }
+    });
+
     // Burger Menu Shortcuts
     const burgerFavGuideBtn = document.getElementById('burger-fav-guide-btn');
     if (burgerFavGuideBtn) {
@@ -3021,11 +3288,24 @@ class UIController {
       velocity = 0;
     });
 
+    // Prevent native HTML5 image dragging inside non-reorderable cards from swallowing mouseup & locking .is-dragging
+    track.addEventListener('dragstart', (e) => {
+      if (!e.target.closest('[draggable="true"]')) {
+        e.preventDefault();
+      }
+    });
+
     const onMouseMove = (e) => {
       if (!isDown) return;
+      if (typeof e.buttons === 'number' && (e.buttons & 1) === 0) {
+        isDown = false;
+        hasDragged = false;
+        track.classList.remove('is-dragging');
+        return;
+      }
       const x = e.pageX;
       const walk = x - startX;
-      if (Math.abs(walk) > 5) {
+      if (Math.abs(walk) > 12) {
         hasDragged = true;
         track.classList.add('is-dragging');
       }
@@ -3069,6 +3349,22 @@ class UIController {
 
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('dragend', () => {
+      isDown = false;
+      hasDragged = false;
+      track.classList.remove('is-dragging');
+    });
+  }
+
+  openCardChannel(channelId) {
+    if (!channelId || !window.ivtvPlayer) return;
+    const now = Date.now();
+    if (this._lastCardOpenId === channelId && (now - (this._lastCardOpenAt || 0)) < 220) {
+      return;
+    }
+    this._lastCardOpenId = channelId;
+    this._lastCardOpenAt = now;
+    window.ivtvPlayer.openPlayer(channelId);
   }
 
   showToast(message, type = 'info') {

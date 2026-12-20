@@ -128,9 +128,13 @@ try {
     Pop-Location
 }
 
+$BuildNumFile = Join-Path $ProjectRoot "installer\build_number.txt"
+$BuildNum = if (Test-Path $BuildNumFile) { (Get-Content $BuildNumFile -Raw).Trim() } else { "160" }
+$AppVer = "2.0.$BuildNum"
+
 if ($Target -eq "all" -or $Target -eq "mobile") {
     $BuiltMobile = Join-Path $AndroidDir "app\build\outputs\apk\mobile\release\app-mobile-release.apk"
-    $DestMobile = Join-Path $DistDir "IVTV-2.0-Final.apk"
+    $DestMobile = Join-Path $DistDir "IVTV-v$AppVer.apk"
     Copy-Item -Path $BuiltMobile -Destination $DestMobile -Force
     $SizeMB = [Math]::Round((Get-Item $DestMobile).Length / 1MB, 2)
     Write-Host "SUCCESS! Tablet/Mobile Release APK: $DestMobile ($SizeMB MB)" -ForegroundColor Green
@@ -138,7 +142,7 @@ if ($Target -eq "all" -or $Target -eq "mobile") {
 
 if ($Target -eq "all" -or $Target -eq "tv") {
     $BuiltTv = Join-Path $AndroidDir "app\build\outputs\apk\tv\release\app-tv-release.apk"
-    $DestTv = Join-Path $DistDir "IVTV-2.0-Final-XGODY-TV.apk"
+    $DestTv = Join-Path $DistDir "IVTV-v$AppVer-XGODY-TV.apk"
     Copy-Item -Path $BuiltTv -Destination $DestTv -Force
     $SizeMB = [Math]::Round((Get-Item $DestTv).Length / 1MB, 2)
     Write-Host "SUCCESS! XGODY / Android Smart TV Release APK: $DestTv ($SizeMB MB)" -ForegroundColor Green

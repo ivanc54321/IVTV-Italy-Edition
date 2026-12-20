@@ -14,7 +14,14 @@ class IVTVRadioController {
     this.searchQuery = '';
     this.stations = [];
     this.currentStation = null;
-    this.vizMode = localStorage.getItem('ivtv_radio_viz') || 'radial'; // 'radial' (Luminous) | 'minimal' | 'bars' | 'wave' | 'vu'
+    const vizMigrationKey = 'ivtv_radio_viz_default_vu_v1';
+    if (!localStorage.getItem(vizMigrationKey)) {
+      try {
+        localStorage.setItem('ivtv_radio_viz', 'vu');
+        localStorage.setItem(vizMigrationKey, '1');
+      } catch (e) {}
+    }
+    this.vizMode = localStorage.getItem('ivtv_radio_viz') || 'vu'; // 'vu' (Studio VU) | 'radial' (Luminous) | 'minimal' | 'bars' | 'wave'
     this.eqPreset = localStorage.getItem('ivtv_radio_eq') || 'hiphop'; // 'flat' | 'hiphop' | 'vocal' | 'club' | 'loud'
     this.favorites = this._loadFavorites();
 
@@ -254,7 +261,7 @@ class IVTVRadioController {
         this.togglePlayPause();
       } else if (e.key === 'v' || e.key === 'V') {
         e.preventDefault();
-        const modes = ['minimal', 'bars', 'wave', 'radial', 'vu'];
+        const modes = ['vu', 'radial', 'minimal', 'bars', 'wave'];
         this.vizMode = modes[(modes.indexOf(this.vizMode) + 1) % modes.length];
         try { localStorage.setItem('ivtv_radio_viz', this.vizMode); } catch (err) {}
         this._syncVizPills();
@@ -291,7 +298,7 @@ class IVTVRadioController {
       const qs = new URLSearchParams({ genre, q: query });
       const res = await fetch(`/api/radio/stations?${qs.toString()}`);
       const data = await res.json();
-      if (data && data.success && Array.isArray(data.stations)) {
+      if (data && (data.success || data.ok) && Array.isArray(data.stations)) {
         this.stations = data.stations;
         this._renderStationGrid(this.stations);
         if (renderHomeRow && genre === 'hip-hop') {

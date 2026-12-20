@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // SILENT CACHE PURGE (NO PAGE RELOAD / NO FLASHING)
   // ==========================================================================
-  const APP_BUILD_VER = 'v141';
+  const APP_BUILD_VER = 'v146';
   const lastKnownVer = localStorage.getItem('ivtv_client_build_ver');
 
   if (lastKnownVer !== APP_BUILD_VER) {
@@ -154,6 +154,96 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.showToast) {
           window.showToast('Standalone desktop app ready! Launch "IV - TV" from your Desktop.', 'success');
         }
+      }
+    });
+  }
+
+  // Check for Desktop App Updates and show Update item in Menu (+ dot on Menu pill) when available
+  const updateAppBtn = document.getElementById('nav-update-app-btn');
+  const updateAppLabel = document.getElementById('nav-update-app-label');
+  const updateAppHint = document.getElementById('nav-update-app-hint');
+  const menuUpdateDot = document.getElementById('nav-menu-update-dot');
+  if (updateAppBtn) {
+    let latestUpdateInfo = null;
+    const checkAppUpdate = async () => {
+      try {
+        const res = await fetch('/api/app/update/check');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.success && data?.currentVersion) {
+          const aboutVer = document.getElementById('about-app-version');
+          if (aboutVer) aboutVer.textContent = `IVTV v${data.currentVersion}`;
+        }
+        if (data?.success && data?.updateAvailable) {
+          latestUpdateInfo = data;
+          if (updateAppLabel) {
+            updateAppLabel.textContent = `Update to v${data.latestVersion}`;
+          }
+          if (updateAppHint) {
+            updateAppHint.textContent = `v${data.currentVersion} → v${data.latestVersion} available`;
+          }
+          updateAppBtn.title = `Update available: v${data.currentVersion} → v${data.latestVersion}`;
+          updateAppBtn.style.display = 'flex';
+          if (menuUpdateDot) menuUpdateDot.style.display = 'inline-block';
+        } else {
+          updateAppBtn.style.display = 'none';
+          if (menuUpdateDot) menuUpdateDot.style.display = 'none';
+        }
+      } catch (e) {
+        // Silent ignore when offline
+      }
+    };
+
+    setTimeout(checkAppUpdate, 1200);
+
+    updateAppBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (!latestUpdateInfo) return;
+      updateAppBtn.disabled = true;
+      if (updateAppLabel) updateAppLabel.textContent = 'Installing Update…';
+      try {
+        const res = await fetch('/api/app/update/install', { method: 'POST' });
+        const result = await res.json();
+        if (result?.started) {
+          window.showToast?.(`Installing IVTV v${result.latestVersion} in the background…`, 'success');
+          if (updateAppLabel) updateAppLabel.textContent = `Updating to v${result.latestVersion}…`;
+        } else if (result?.downloadUrl) {
+          window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
+          updateAppBtn.disabled = false;
+          if (updateAppLabel) updateAppLabel.textContent = `⬆ Update v${latestUpdateInfo.latestVersion}`;
+        } else {
+          window.showToast?.(result?.message || 'No installer found — check dist/ or GitHub Releases.', 'info');
+          updateAppBtn.disabled = false;
+          if (updateAppLabel) updateAppLabel.textContent = `⬆ Update v${latestUpdateInfo.latestVersion}`;
+        }
+      } catch (err) {
+        window.showToast?.('Could not start update.', 'error');
+        updateAppBtn.disabled = false;
+        if (updateAppLabel) updateAppLabel.textContent = `⬆ Update v${latestUpdateInfo.latestVersion}`;
+      }
+    });
+  }
+
+  // About Us Modal (Vian Network / Ivan Clague)
+  const aboutBtn = document.getElementById('burger-about-btn');
+  const aboutModal = document.getElementById('about-us-modal');
+  const aboutCloseBtn = document.getElementById('about-modal-close');
+  if (aboutBtn && aboutModal) {
+    const closeAbout = () => {
+      aboutModal.style.display = 'none';
+    };
+    aboutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('nav-burger-wrapper')?.classList.remove('open');
+      aboutModal.style.display = 'flex';
+    });
+    aboutCloseBtn?.addEventListener('click', closeAbout);
+    aboutModal.addEventListener('click', (e) => {
+      if (e.target === aboutModal) closeAbout();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && aboutModal.style.display === 'flex') {
+        closeAbout();
       }
     });
   }
@@ -298,7 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=98')
+      navigator.serviceWorker.register('sw.js?v=146')
         .then((reg) => {
           console.log('[IVTV PWA] Service Worker registered successfully (scope: ' + reg.scope + ')');
         })
@@ -353,3 +443,57 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, 900);
 });
+
+// Homepage hero typewriter: one prompt at a time (watch -> listen), looped + static mic toggle
+(function initHeroTypewriter() {
+  const el = document.getElementById('hero-text-shimmer');
+  const micBtn = document.getElementById('hero-mic-btn');
+  if (micBtn) {
+    micBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.ivtvGeminiVoice?.toggleWakeWord();
+    });
+  }
+  const radioBtn = document.getElementById('hero-radio-btn');
+  if (radioBtn) {
+    radioBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.ivtvRadio?.openStudio('hip-hop');
+    });
+  }
+  if (!el) return;
+  const prompts = [
+    'What do you want to watch?',
+    'What do you want to listen to?',
+  ];
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitVisible = async () => { while (document.visibilityState === 'hidden') await sleep(500); };
+
+  (async function loop() {
+    let i = 0;
+    while (true) {
+      const text = prompts[i % prompts.length];
+      if (reduce) {
+        el.textContent = text;
+        await sleep(4000);
+      } else {
+        for (let c = 1; c <= text.length; c++) {
+          await waitVisible();
+          el.textContent = text.slice(0, c);
+          await sleep(55);
+        }
+        await sleep(2200);
+        for (let c = text.length - 1; c >= 0; c--) {
+          await waitVisible();
+          el.textContent = text.slice(0, c);
+          await sleep(28);
+        }
+        await sleep(350);
+      }
+      i++;
+    }
+  })();
+})();

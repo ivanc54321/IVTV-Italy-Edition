@@ -543,11 +543,14 @@
 
       const ui = window.UIControllerInstance;
       if (ui && typeof ui.buildChannelCardInner === 'function') {
-        trackEl.innerHTML = channels.map(ch => `
-          <div class="channel-card" data-channel-id="${ch.id}" title="${ch.name}">
-            ${ui.buildChannelCardInner(ch, false, null, false)}
-          </div>
-        `).join('');
+        trackEl.innerHTML = channels.map(ch => {
+          const isFav = window.ivtvStorage ? window.ivtvStorage.isFavorite(ch.id) : false;
+          return `
+            <div class="channel-card" data-channel-id="${ch.id}" title="${ch.name}" onclick="window.UIControllerInstance?.openCardChannel ? window.UIControllerInstance.openCardChannel('${ch.id}') : window.ivtvPlayer?.openPlayer('${ch.id}')">
+              ${ui.buildChannelCardInner(ch, isFav, null, false)}
+            </div>
+          `;
+        }).join('');
         if (typeof ui.initCarouselMouseNavigation === 'function') {
           ui.initCarouselMouseNavigation();
         }

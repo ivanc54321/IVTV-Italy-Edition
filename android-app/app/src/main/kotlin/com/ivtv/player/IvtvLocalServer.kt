@@ -38,6 +38,24 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
     private data class TokenEntry(val token: String, val expiresAtMs: Long)
     private val activeTokens = ConcurrentHashMap<String, TokenEntry>()
 
+    private val usStreams: JSONObject by lazy {
+        try {
+            val raw = assets.open("us_streams.json").use { it.readBytes().toString(StandardCharsets.UTF_8) }
+            JSONObject(raw)
+        } catch (_: Exception) {
+            JSONObject()
+        }
+    }
+
+    private val radioStationsPayload: JSONObject by lazy {
+        try {
+            val raw = assets.open("radio_stations.json").use { it.readBytes().toString(StandardCharsets.UTF_8) }
+            JSONObject(raw)
+        } catch (_: Exception) {
+            JSONObject().put("ok", true).put("stations", org.json.JSONArray())
+        }
+    }
+
     private val userAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
@@ -181,6 +199,14 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
                         val ref = params["ref"]
                         handleProxyHls(output, targetUrl, ref, headers)
                     }
+                    path == "/api/proxy/audio" -> {
+                        val targetUrl = params["url"].orEmpty()
+                        handleProxyAudio(output, targetUrl)
+                    }
+                    path == "/api/proxy/embed" -> {
+                        val targetUrl = params["url"].orEmpty()
+                        handleProxyEmbed(output, targetUrl)
+                    }
                     path == "/api/stream" -> {
                         val channelId = params["channel"].orEmpty()
                         val force = params["refresh"] in listOf("1", "true", "yes") ||
@@ -192,6 +218,12 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
                     }
                     path == "/api/epg" || path == "/api/epg/refresh" -> {
                         handleApiEpg(output, params["channel"])
+                    }
+                    path == "/api/radio/stations" -> {
+                        handleRadioStations(output, params["genre"].orEmpty(), params["q"].orEmpty())
+                    }
+                    path == "/api/radio/nowplaying" -> {
+                        sendJson(output, 200, """{"success":true,"ok":true,"title":"","raw":""}""")
                     }
                     path == "/api/youtube/account" && ytHelper != null -> {
                         sendJson(output, 200, JSONObject().put("success", true).put("account", ytHelper.publicAccountStatus()).toString())
@@ -389,6 +421,7 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
                 headerBuilder.append("HTTP/1.1 $statusCode OK\r\n")
                 headerBuilder.append("Content-Type: $contentType\r\n")
                 headerBuilder.append("Access-Control-Allow-Origin: *\r\n")
+                headerBuilder.append("Access-Control-Allow-Headers: *\r\n")
                 headerBuilder.append("Connection: close\r\n")
                 if (contentLength >= 0) {
                     headerBuilder.append("Content-Length: $contentLength\r\n")
@@ -410,7 +443,114 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
         }
     }
 
+    private fun handleProxyEmbed(output: OutputStream, targetUrl: String) {
+        if (targetUrl.isBlank()) {
+            sendResponse(output, 400, "Bad Request", "text/plain", "Missing url".toByteArray())
+            return
+        }
+        try {
+            val c = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 8000
+                readTimeout = 10000
+                setRequestProperty("User-Agent", userAgent)
+                setRequestProperty("Accept", "text/html,application/xhtml+xml,*/*")
+            }
+            val code = c.responseCode
+            val rawBytes = if (code < 400) c.inputStream.readBytes() else (c.errorStream?.readBytes() ?: ByteArray(0))
+            val ctype = c.contentType ?: "text/html; charset=utf-8"
+            c.disconnect()
+            if (ctype.lowercase().contains("html")) {
+                val html = rawBytes.toString(StandardCharsets.UTF_8)
+                val origin = try {
+                    val u = URI(targetUrl)
+                    "${u.scheme}://${u.authority}/"
+                } catch (_: Exception) {
+                    targetUrl
+                }
+                val injected = if (html.contains("<head>", ignoreCase = true)) {
+                    html.replaceFirst(Regex("(?i)<head>"), "<head><base href=\"$origin\">")
+                } else {
+                    "<base href=\"$origin\">$html"
+                }
+                sendResponse(output, if (code < 400) 200 else code, "OK", "text/html; charset=utf-8", injected.toByteArray(StandardCharsets.UTF_8))
+            } else {
+                sendResponse(output, if (code < 400) 200 else code, "OK", ctype, rawBytes)
+            }
+        } catch (e: Exception) {
+            sendResponse(output, 502, "Bad Gateway", "text/plain", (e.message ?: "Embed proxy error").toByteArray())
+        }
+    }
+
     private fun handleApiStream(output: OutputStream, channelId: String, forceRefresh: Boolean) {
+        // 1. Check US TV streams first
+        val usInfo = usStreams.optJSONObject(channelId)
+        if (usInfo != null) {
+            val primaryUrl = usInfo.optString("url", "")
+            val backupUrl = usInfo.optString("backupUrl", "")
+            val fallbackEmbed = usInfo.optString("fallback", "")
+            val proxiedPrimary = if (primaryUrl.isNotBlank()) makeProxyLink(primaryUrl, null) else ""
+            val proxiedBackup = if (backupUrl.isNotBlank()) makeProxyLink(backupUrl, null) else ""
+            if (proxiedPrimary.isNotBlank()) {
+                sendJson(output, 200, JSONObject().apply {
+                    put("success", true)
+                    put("type", "hls")
+                    put("streamUrl", proxiedPrimary)
+                    put("backupStreamUrl", proxiedBackup)
+                    put("directStreamUrl", primaryUrl)
+                    put("fallbackEmbedUrl", fallbackEmbed)
+                    put("channelSlug", channelId)
+                    put("currentToken", "")
+                    put("channelId", channelId)
+                }.toString())
+                return
+            }
+        }
+
+        // 2. Official direct UK / News HLS feeds (matching server.py)
+        val officialDirect: Pair<String, String>? = when (channelId) {
+            "sky-news", "skynews" -> Pair(
+                "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8",
+                ""
+            )
+            "cnn-international", "cnn" -> Pair(
+                "https://d3bp6dwmpbdajl.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ury0meh5m4nzm/index.m3u8",
+                "https://www.freeintertv.com/view/id-200/1-1-0-1"
+            )
+            "bbc-one-uk", "bbc-one", "bbcone" -> Pair(
+                "https://vs-hls-pushb-uk-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_one_yorks/iptv_hd_abr_v1.m3u8",
+                "https://freeshot.live/embed/BBConeUK.php"
+            )
+            "bbc-two-uk", "bbc-two", "bbctwo" -> Pair(
+                "https://vs-hls-push-uk-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_two_hd/iptv_hd_abr_v1.m3u8",
+                "https://freeshot.live/embed/BBCTwoUK.php"
+            )
+            "bbc-three-uk", "bbc-three", "bbcthree" -> Pair(
+                "https://vs-hls-pushb-uk-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_three_hd/iptv_hd_abr_v1.m3u8",
+                "https://freeshot.live/embed/BBCThreeUK.php"
+            )
+            "bbc-news-uk", "bbc-news" -> Pair(
+                "https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8",
+                "https://freeshot.live/embed/BBCNewsUK.php"
+            )
+            else -> null
+        }
+        if (officialDirect != null) {
+            val (hlsUrl, fbUrl) = officialDirect
+            sendJson(output, 200, JSONObject().apply {
+                put("success", true)
+                put("type", "hls")
+                put("streamUrl", makeProxyLink(hlsUrl, null))
+                put("directStreamUrl", hlsUrl)
+                put("fallbackEmbedUrl", fbUrl)
+                put("channelSlug", channelId)
+                put("currentToken", "")
+                put("channelId", channelId)
+            }.toString())
+            return
+        }
+
+        // 3. WideIPTV / Freeshot slug channels — parse streamUrl dynamically from wideiptv.top
         val slug = channelSlugs[channelId]
         if (slug == null) {
             sendJson(output, 200, JSONObject().apply {
@@ -421,28 +561,66 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
             return
         }
 
-        val token = getValidTokenForSlug(slug, forceNew = forceRefresh)
-        if (token.isNullOrBlank()) {
+        val fallbackUrl = "https://freeshot.live/embed/$slug.php"
+        val freshToken = getValidTokenForSlug(slug, forceNew = forceRefresh)
+        var parsedStreamUrl: String? = null
+        var parsedToken = freshToken.orEmpty()
+
+        try {
+            val c = (URL("https://wideiptv.top/player/$slug").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("User-Agent", userAgent)
+                setRequestProperty("Referer", "https://freeshot.live/")
+            }
+            if (c.responseCode == 200) {
+                val html = c.inputStream.readBytes().toString(StandardCharsets.UTF_8)
+                val sm = Pattern.compile("""streamUrl:\s*"([^"]+)"""").matcher(html)
+                if (sm.find()) {
+                    parsedStreamUrl = sm.group(1).replace("\\/", "/")
+                }
+                if (parsedToken.isBlank()) {
+                    val tm = Pattern.compile("""currentToken:\s*"([^"]+)"""").matcher(html)
+                    if (tm.find()) parsedToken = tm.group(1)
+                }
+            }
+            c.disconnect()
+        } catch (_: Exception) {
+        }
+
+        val directUrl = if (!parsedStreamUrl.isNullOrBlank()) {
+            injectToken(parsedStreamUrl, parsedToken.ifBlank { null })
+        } else if (parsedToken.isNotBlank()) {
+            "https://bluetier.top/$slug/tracks-v1a1/mono.m3u8?token=$parsedToken"
+        } else {
+            ""
+        }
+
+        if (directUrl.isBlank()) {
             sendJson(output, 200, JSONObject().apply {
-                put("success", false)
-                put("channel", channelId)
-                put("error", "Could not acquire live stream token")
+                put("success", true)
+                put("type", "embed")
+                put("streamUrl", "")
+                put("fallbackEmbedUrl", fallbackUrl)
+                put("channelSlug", slug)
+                put("currentToken", "")
+                put("channelId", channelId)
             }.toString())
             return
         }
 
-        val directUrl = "https://bluetier.top/$slug/tracks-v1a1/mono.m3u8?token=$token"
         val proxiedUrl = makeProxyLink(directUrl, "https://wideiptv.top/")
-        val json = JSONObject().apply {
+        sendJson(output, 200, JSONObject().apply {
             put("success", true)
             put("channel", channelId)
+            put("channelSlug", slug)
             put("slug", slug)
             put("streamUrl", proxiedUrl)
             put("directStreamUrl", directUrl)
-            put("currentToken", token)
+            put("fallbackEmbedUrl", fallbackUrl)
+            put("currentToken", parsedToken)
             put("type", "hls")
-        }
-        sendJson(output, 200, json.toString())
+        }.toString())
     }
 
     private fun handleRefreshToken(output: OutputStream, body: String) {
@@ -462,6 +640,159 @@ class IvtvLocalServer(private val assets: AssetManager, filesDir: File? = null) 
             }
         } catch (_: Exception) {
             sendJson(output, 400, """{"success":false,"error":"Invalid JSON"}""")
+        }
+    }
+
+    private fun handleProxyAudio(output: OutputStream, targetUrl: String) {
+        if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
+            sendResponse(output, 400, "Bad Request", "text/plain; charset=utf-8", "Invalid audio stream URL".toByteArray(StandardCharsets.UTF_8))
+            return
+        }
+        var conn: HttpURLConnection? = null
+        try {
+            var currentUrl = targetUrl
+            var redirects = 0
+            while (redirects < 5) {
+                val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 15000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13; Tablet) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36")
+                    setRequestProperty("Accept", "*/*")
+                    setRequestProperty("Icy-MetaData", "0")
+                }
+                val code = c.responseCode
+                if (code in listOf(301, 302, 303, 307, 308)) {
+                    val loc = c.getHeaderField("Location")
+                    c.disconnect()
+                    if (loc.isNullOrBlank()) {
+                        sendResponse(output, 502, "Bad Gateway", "text/plain; charset=utf-8", "Redirect missing Location".toByteArray(StandardCharsets.UTF_8))
+                        return
+                    }
+                    currentUrl = resolveUrl(currentUrl, loc)
+                    redirects++
+                    continue
+                }
+                conn = c
+                break
+            }
+            val activeConn = conn ?: run {
+                sendResponse(output, 502, "Bad Gateway", "text/plain; charset=utf-8", "Too many redirects".toByteArray(StandardCharsets.UTF_8))
+                return
+            }
+            val code = activeConn.responseCode
+            if (code >= 400) {
+                sendResponse(output, 502, "Bad Gateway", "text/plain; charset=utf-8", "Upstream returned HTTP $code".toByteArray(StandardCharsets.UTF_8))
+                return
+            }
+            val contentType = activeConn.contentType ?: "audio/mpeg"
+            val headerStr = buildString {
+                append("HTTP/1.1 200 OK\r\n")
+                append("Content-Type: $contentType\r\n")
+                append("Access-Control-Allow-Origin: *\r\n")
+                append("Cache-Control: no-store, no-cache, must-revalidate\r\n")
+                append("X-Content-Type-Options: nosniff\r\n")
+                append("Connection: close\r\n\r\n")
+            }
+            output.write(headerStr.toByteArray(StandardCharsets.US_ASCII))
+            output.flush()
+            activeConn.inputStream.use { input ->
+                val buf = ByteArray(8192)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n <= 0) break
+                    output.write(buf, 0, n)
+                    output.flush()
+                }
+            }
+        } catch (_: Exception) {
+            try {
+                sendResponse(output, 502, "Bad Gateway", "text/plain; charset=utf-8", "Audio proxy error".toByteArray(StandardCharsets.UTF_8))
+            } catch (_: Exception) {
+            }
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun handleRadioStations(output: OutputStream, genreParam: String, queryParam: String) {
+        val genre = genreParam.ifBlank { "hip-hop" }.lowercase()
+        val q = queryParam.trim().lowercase()
+        val baseArr = radioStationsPayload.optJSONArray("stations") ?: org.json.JSONArray()
+
+        if (genre == "hip-hop" || genre == "all") {
+            val outArr = org.json.JSONArray()
+            for (i in 0 until baseArr.length()) {
+                val st = baseArr.optJSONObject(i) ?: continue
+                if (q.isBlank() ||
+                    st.optString("name").lowercase().contains(q) ||
+                    st.optString("genreLabel").lowercase().contains(q) ||
+                    st.optString("tagline").lowercase().contains(q)
+                ) {
+                    outArr.put(st)
+                }
+            }
+            sendJson(output, 200, JSONObject().apply {
+                put("success", true)
+                put("ok", true)
+                put("genre", genre)
+                put("stations", outArr)
+            }.toString())
+            return
+        }
+
+        // Live Radio-Browser lookup for other genres/searches
+        try {
+            val tag = URLEncoder.encode(if (q.isNotBlank()) q else genre, "UTF-8")
+            val apiUrl = if (q.isNotBlank()) {
+                "https://de1.api.radio-browser.info/json/stations/search?name=$tag&limit=24&hidebroken=true&order=clickcount&reverse=true"
+            } else {
+                "https://de1.api.radio-browser.info/json/stations/bytag/$tag?countrycode=GB&limit=24&hidebroken=true&order=clickcount&reverse=true"
+            }
+            val c = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("User-Agent", "IVTV-Android/2.0")
+            }
+            val list = org.json.JSONArray()
+            if (c.responseCode == 200) {
+                val arr = org.json.JSONArray(c.inputStream.readBytes().toString(StandardCharsets.UTF_8))
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val streamUrl = item.optString("url_resolved").ifBlank { item.optString("url") }
+                    if (streamUrl.isBlank()) continue
+                    list.put(JSONObject().apply {
+                        put("id", item.optString("stationuuid").ifBlank { "rb-$i" })
+                        put("name", item.optString("name").trim())
+                        put("genre", genre)
+                        put("genreLabel", item.optString("tags").split(",").firstOrNull()?.trim().orEmpty().ifBlank { genre })
+                        put("tagline", item.optString("country").ifBlank { "Live Radio" })
+                        put("streamUrl", streamUrl)
+                        put("playUrl", "/api/proxy/audio?url=${URLEncoder.encode(streamUrl, "UTF-8")}")
+                        put("isHls", streamUrl.lowercase().contains(".m3u8"))
+                        put("logo", item.optString("favicon"))
+                        put("codec", item.optString("codec").ifBlank { "MP3" })
+                        put("bitrate", item.optInt("bitrate", 128))
+                    })
+                }
+            }
+            c.disconnect()
+            sendJson(output, 200, JSONObject().apply {
+                put("success", true)
+                put("ok", true)
+                put("genre", genre)
+                put("stations", list)
+            }.toString())
+        } catch (_: Exception) {
+            sendJson(output, 200, JSONObject().apply {
+                put("success", true)
+                put("ok", true)
+                put("genre", genre)
+                put("stations", baseArr)
+            }.toString())
         }
     }
 

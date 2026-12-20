@@ -4,53 +4,103 @@
    Preserves 100% of existing IVTV player buttons while transforming style.
    ========================================================================== */
 
-/* Top-Left Floating Broadcast HUD (Hidden in IVTV Classic) */
+/* Top-Left Floating Broadcast HUD (Active Across All Themes: Stacked Large Logo + Programme Info) */
 .theater-broadcast-hud {
-  display: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.48rem;
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 16;
-  padding: 1.35rem 1.85rem 2.6rem;
+  padding: 1.25rem 1.85rem 2.6rem;
   pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 56%, transparent 100%);
   transition: opacity 0.32s ease, transform 0.32s ease;
 }
 
 .theater-modal-container.controls-hidden .theater-broadcast-hud,
-.theater-modal-container.manual-controls-hidden .theater-broadcast-hud {
+.theater-modal-container.manual-controls-hidden .theater-broadcast-hud,
+.theater-modal-overlay:not([data-theater-theme="itvx"]) .theater-modal-container.has-side-guide-open .theater-broadcast-hud {
   opacity: 0;
   transform: translateY(-8px);
+  pointer-events: none;
+}
+
+.theater-modal-container.has-hydrahd-active .theater-broadcast-hud {
+  display: none !important;
+}
+
+.broadcast-hud-meta-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: min(68ch, 78vw);
 }
 
 .broadcast-hud-top-line {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.35rem;
+  gap: 0.6rem;
+  margin-bottom: 0.28rem;
 }
 
 .broadcast-hud-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  color: #0b0e12;
+  height: auto;
+  min-height: 44px;
+  max-height: 64px;
+  max-width: 196px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 4px;
-  font-size: 0.65rem;
+  justify-content: flex-start;
+  overflow: visible;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.28rem;
   font-weight: 800;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.02em;
+  box-shadow: none;
   flex-shrink: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.broadcast-hud-logo:hover {
+  transform: scale(1.03);
+  opacity: 0.94;
+}
+
+.broadcast-hud-logo:focus-visible {
+  outline: 2px solid #00ff88;
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .broadcast-hud-logo img {
-  width: 100%;
-  height: 100%;
+  max-height: 60px;
+  max-width: 190px;
+  width: auto;
+  height: auto;
   object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.42)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.92));
+}
+
+.broadcast-hud-logo .broadcast-hud-logo-fallback {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
 }
 
 .broadcast-hud-time {
@@ -130,26 +180,54 @@
   letter-spacing: 0.06em;
 }
 
-/* Enlarged Horizontal Channel Identity (No Pill/Border across ALL themes) */
-.theater-modal-overlay[data-theater-theme] .theater-playing-channel-pill,
-.theater-modal-overlay[data-theater-theme] #theater-bottom-playing-channel {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.85rem;
+/* Compact Text-Only Channel Identity in Bottom Bar (Logo Moved to Top-Left) */
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-playing-channel-pill,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) #theater-bottom-playing-channel {
+  display: inline-flex;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.35rem !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 0.15rem 0.35rem 0.15rem 0;
+  padding: 0.12rem 0.25rem !important;
 }
 
-.theater-modal-overlay[data-theater-theme] .theater-playing-channel-pill:hover,
-.theater-modal-overlay[data-theater-theme] #theater-bottom-playing-channel:hover {
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-playing-channel-pill:hover,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) #theater-bottom-playing-channel:hover {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   opacity: 0.92;
+}
+
+.theater-playing-logo-wrap,
+#theater-bottom-channel-logo {
+  display: none !important;
+}
+
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-playing-meta {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.35rem !important;
+  text-align: left !important;
+  line-height: 1.2 !important;
+}
+
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-playing-ch-num {
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+}
+
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-playing-ch-name {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  max-width: 170px !important;
 }
 
 /* Minimalist Pill-Free Resting Buttons (NEVER override padding/width/min-width/max-width on .theater-action-btn globally so .expandable-btn stays 36px -> auto) */
@@ -475,7 +553,7 @@
    THEME 1: HULU BROADCAST (Minimalist Pill-Free)
    ========================================================================== */
 .theater-modal-overlay[data-theater-theme="hulu"] .theater-broadcast-hud {
-  display: block;
+  display: flex;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0.34) 55%, transparent 100%);
 }
 
@@ -602,7 +680,7 @@
    THEME 2: APPLE CINEMA GLASS (Floating Detached Frosted Capsule Dock)
    ========================================================================== */
 .theater-modal-overlay[data-theater-theme="apple"] .theater-broadcast-hud {
-  display: block;
+  display: flex;
   background: linear-gradient(180deg, rgba(10, 12, 18, 0.64) 0%, transparent 100%);
 }
 
@@ -722,7 +800,7 @@
             Authentic Right-Hand ITVX Live TV Guide Drawer)
    ========================================================================== */
 .theater-modal-overlay[data-theater-theme="itvx"] .theater-broadcast-hud {
-  display: block;
+  display: flex;
   background: linear-gradient(180deg, rgba(8, 25, 36, 0.84) 0%, rgba(8, 25, 36, 0.3) 56%, transparent 100%);
 }
 
@@ -734,19 +812,19 @@
 }
 
 /* ==========================================================================
-   UNIVERSAL BORDERLESS SUBTLE CONTROLS (All 4 Themes — Zero Button Edges)
+   NON-CLASSIC BORDERLESS SUBTLE CONTROLS (hulu, apple, itvx — Classic untouched)
    ========================================================================== */
-.theater-modal-overlay[data-theater-theme] .theater-action-btn,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.play-pause-btn,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.zap-btn,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.theater-channels-btn,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.side-guide-trigger-btn,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.theater-more-menu-btn,
-.theater-modal-overlay[data-theater-theme] .theater-vol-btn,
-.theater-modal-overlay[data-theater-theme] .theater-vol-boost-btn,
-.theater-modal-overlay[data-theater-theme] .theater-close-btn,
-.theater-modal-overlay[data-theater-theme] .header-pip-btn,
-.theater-modal-overlay[data-theater-theme] .header-fs-btn {
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.play-pause-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.zap-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.theater-channels-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.side-guide-trigger-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.theater-more-menu-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-vol-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-vol-boost-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-close-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .header-pip-btn,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .header-fs-btn {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -757,20 +835,20 @@
   transition: color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease, transform 0.16s ease;
 }
 
-.theater-modal-overlay[data-theater-theme] .theater-action-btn:hover,
-.theater-modal-overlay[data-theater-theme] .theater-vol-btn:hover,
-.theater-modal-overlay[data-theater-theme] .theater-vol-boost-btn:hover,
-.theater-modal-overlay[data-theater-theme] .header-pip-btn:hover,
-.theater-modal-overlay[data-theater-theme] .header-fs-btn:hover {
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn:hover,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-vol-btn:hover,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-vol-boost-btn:hover,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .header-pip-btn:hover,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .header-fs-btn:hover {
   background: rgba(255, 255, 255, 0.08) !important;
   border: none !important;
   box-shadow: none !important;
   color: #ffffff;
 }
 
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.active,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.side-guide-trigger-btn.active,
-.theater-modal-overlay[data-theater-theme] .theater-action-btn.theater-channels-btn.active {
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.active,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.side-guide-trigger-btn.active,
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .theater-action-btn.theater-channels-btn.active {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -1322,42 +1400,8 @@
 }
 
 /* ==========================================================================
-   THEME 4: IVTV CLASSIC (Seamless Dark-Emerald Fade + Neon Emerald Glow)
-   ========================================================================== */
-.theater-modal-overlay[data-theater-theme="classic"] .theater-bottom-overlay {
-  background: linear-gradient(
-    to top,
-    rgba(4, 12, 9, 0.95) 0%,
-    rgba(4, 12, 9, 0.82) 24%,
-    rgba(5, 14, 10, 0.54) 48%,
-    rgba(5, 14, 10, 0.24) 70%,
-    rgba(5, 14, 10, 0.06) 86%,
-    rgba(5, 14, 10, 0) 100%
-  ) !important;
-  border-top: none !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.theater-modal-overlay[data-theater-theme="classic"] .theater-action-btn:hover,
-.theater-modal-overlay[data-theater-theme="classic"] .theater-more-menu-btn:hover {
-  background: rgba(0, 240, 118, 0.12) !important;
-  color: #00f076;
-}
-
-.theater-modal-overlay[data-theater-theme="classic"] .theater-action-btn.active {
-  color: #00f076;
-}
-
-.theater-modal-overlay[data-theater-theme="classic"] .theater-more-menu-dropdown {
-  background: rgba(6, 15, 11, 0.96);
-  border: 1px solid rgba(0, 240, 118, 0.24);
-  border-radius: 14px;
-}
-
-/* ==========================================================================
    QUICK CHANNEL SURF — SEAMLESS PER-THEME BLENDS & BORDERLESS ACCENTS
+   (Classic theme intentionally untouched)
    ========================================================================== */
 .theater-modal-overlay[data-theater-theme="itvx"] .theater-channel-surf-section {
   background: linear-gradient(
@@ -1403,19 +1447,4 @@
 
 .theater-modal-overlay[data-theater-theme="apple"] .surf-cat-pill.active {
   color: #ffffff;
-}
-
-.theater-modal-overlay[data-theater-theme="classic"] .theater-channel-surf-section {
-  background: linear-gradient(
-    to top,
-    rgba(4, 12, 9, 0.96) 0%,
-    rgba(4, 12, 9, 0.86) 32%,
-    rgba(5, 14, 10, 0.6) 58%,
-    rgba(5, 14, 10, 0.26) 78%,
-    rgba(5, 14, 10, 0) 100%
-  ) !important;
-}
-
-.theater-modal-overlay[data-theater-theme="classic"] .surf-cat-pill.active {
-  color: #00f076;
 }

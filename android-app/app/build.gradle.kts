@@ -7,11 +7,13 @@ android {
   compileSdk = 35
 
   defaultConfig {
+    val buildNumFile = rootProject.file("../installer/build_number.txt")
+    val buildNum = if (buildNumFile.exists()) buildNumFile.readText().trim().toIntOrNull() ?: 160 else 160
     applicationId = "com.ivtv.player"
     minSdk = 21
     targetSdk = 33
-    versionCode = 124
-    versionName = "2.0.124"
+    versionCode = buildNum
+    versionName = "2.0.$buildNum"
   }
 
   flavorDimensions += "device"

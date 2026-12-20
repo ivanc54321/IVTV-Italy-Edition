@@ -53,6 +53,7 @@ class MainActivity : Activity() {
         rootContainer.post { applyImmersiveMode() }
 
         try {
+            WebView.setWebContentsDebuggingEnabled(true)
             val wv = WebView(this).apply {
                 setBackgroundColor(Color.parseColor("#0b0e11"))
                 isFocusable = true

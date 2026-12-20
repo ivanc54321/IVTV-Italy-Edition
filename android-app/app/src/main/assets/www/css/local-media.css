@@ -205,6 +205,50 @@
   cursor: pointer;
 }
 
+.local-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(100, 245, 180, 0.12), rgba(7, 12, 16, 0.92));
+}
+
+.local-card-thumb-icon {
+  display: inline-flex;
+  color: rgba(100, 245, 180, 0.78);
+}
+
+.local-card-thumb.audio .local-card-thumb-icon {
+  color: rgba(56, 189, 248, 0.82);
+}
+
+.local-card-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.local-card-thumb-img.loaded {
+  opacity: 1;
+}
+
+.local-card-thumb .local-card-ext {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.4rem;
+  z-index: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
 .local-card-top {
   display: flex;
   align-items: center;

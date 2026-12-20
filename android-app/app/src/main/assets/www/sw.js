@@ -3,7 +3,7 @@
    Enables 100% Offline Capability, Local Shell Caching & Instant Standalone Launch
    ========================================================================== */
 
-const CACHE_NAME = 'ivtv-2.0-v142';
+const CACHE_NAME = 'ivtv-2.0-v153';
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const PRECACHE_ASSETS = [
   "./css/smart-ai.css",
   "./css/youtube.css",
   "./css/local-media.css",
+  "./css/local-player.css",
   "./css/gemini-voice.css",
   "./css/remote-nav.css",
   "./js/hls.min.js",
@@ -30,6 +31,7 @@ const PRECACHE_ASSETS = [
   "./js/smart-ai.js",
   "./js/youtube.js",
   "./js/local-media.js",
+  "./js/local-player.js",
   "./js/gemini-voice.js",
   "./js/player.js",
   "./js/ui.js",

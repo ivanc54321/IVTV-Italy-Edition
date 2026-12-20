@@ -1151,3 +1151,135 @@
     setTimeout(() => window.ivtvYouTube.init(), 260);
   });
 })();
+
+
+/* ==========================================================================
+   IVTV YOUTUBE MUSIC HOMEPAGE SECTION (SIGNED-IN ACCOUNT)
+   ========================================================================== */
+(function initYouTubeMusicSection() {
+  const trackEl = document.getElementById('ytmusic-track');
+  const badgeEl = document.getElementById('ytmusic-account-badge');
+  const authBtn = document.getElementById('ytmusic-auth-btn');
+  const tabsEl = document.getElementById('ytmusic-tabs');
+  const formEl = document.getElementById('ytmusic-search-form');
+  const inputEl = document.getElementById('ytmusic-search-input');
+  if (!trackEl) return;
+
+  const esc = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const renderItems = (data) => {
+    if (badgeEl) {
+      if (data.signedIn) {
+        badgeEl.textContent = data.accountName ? `Signed in: ${data.accountName}` : 'Signed In';
+      } else {
+        badgeEl.textContent = 'Not Signed In';
+      }
+    }
+    if (authBtn) {
+      authBtn.textContent = data.signedIn ? 'Account ✓' : 'Sign In to YouTube Music 🎵';
+    }
+
+    const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+    const playlists = Array.isArray(data.playlists) ? data.playlists : [];
+    const items = tracks.length ? tracks : playlists;
+
+    if (!items.length) {
+      trackEl.innerHTML = `<div style="padding:1.25rem;color:rgba(226,232,240,0.65);font-size:0.88rem;">${
+        data.signedIn
+          ? 'No tracks found for this view. Try another tab or search.'
+          : 'Sign in to your YouTube account above to load your personal YouTube Music mixes, liked songs, and playlists.'
+      }</div>`;
+      return;
+    }
+
+    trackEl.innerHTML = items.map((item) => {
+      const isPlaylist = Boolean(item.playlistId && !item.videoId);
+      const title = esc(item.title || 'Untitled');
+      const sub = esc(item.artist || item.author || item.subtitle || (isPlaylist ? 'Playlist' : 'YouTube Music'));
+      const thumb = esc(item.thumbnail || item.thumb || '');
+      const vid = esc(item.videoId || '');
+      const pid = esc(item.playlistId || '');
+      return `
+        <div class="hydra-poster-card" style="flex:0 0 180px;min-width:180px;" role="button" tabindex="0" data-ytm-vid="${vid}" data-ytm-pid="${pid}" data-ytm-title="${title}">
+          <div style="position:relative;aspect-ratio:1/1;background:#111622;overflow:hidden;">
+            ${thumb ? `<img src="${thumb}" alt="${title}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">` : ''}
+            <span style="position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,0.72);font-size:10px;font-weight:700;color:#ff4e45;">${isPlaylist ? 'PLAYLIST' : 'MUSIC'}</span>
+          </div>
+          <div style="padding:0.65rem 0.75rem;">
+            <div style="font-size:0.84rem;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</div>
+            <div style="font-size:0.74rem;color:rgba(203,213,225,0.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${sub}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    trackEl.querySelectorAll('[data-ytm-vid]').forEach((card) => {
+      const play = () => {
+        const vid = card.dataset.ytmVid;
+        const pid = card.dataset.ytmPid;
+        const title = card.dataset.ytmTitle;
+        if (vid && window.ivtvYouTube?.playVideo) {
+          window.ivtvYouTube.playVideo(vid, title);
+        } else if (pid && window.ivtvYouTube?.openPlaylist) {
+          window.ivtvYouTube.openPlaylist(pid, title);
+        } else if (vid) {
+          window.open(`https://music.youtube.com/watch?v=${encodeURIComponent(vid)}`, '_blank');
+        }
+      };
+      card.addEventListener('click', play);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          play();
+        }
+      });
+    });
+  };
+
+  const loadTab = async (tab = 'home') => {
+    trackEl.innerHTML = '<div style="padding:1.25rem;color:rgba(226,232,240,0.6);font-size:0.85rem;">Loading YouTube Music…</div>';
+    try {
+      const res = await fetch(`/api/ytmusic/home?tab=${encodeURIComponent(tab)}`);
+      const data = await res.json();
+      renderItems(data);
+    } catch (e) {
+      trackEl.innerHTML = '<div style="padding:1.25rem;color:#f87171;font-size:0.85rem;">Could not load YouTube Music.</div>';
+    }
+  };
+
+  if (tabsEl) {
+    tabsEl.querySelectorAll('[data-ytm-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabsEl.querySelectorAll('[data-ytm-tab]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadTab(btn.dataset.ytmTab);
+      });
+    });
+  }
+
+  if (formEl && inputEl) {
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = inputEl.value.trim();
+      if (!q) return loadTab('home');
+      trackEl.innerHTML = '<div style="padding:1.25rem;color:rgba(226,232,240,0.6);font-size:0.85rem;">Searching YouTube Music…</div>';
+      try {
+        const res = await fetch(`/api/ytmusic/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        renderItems(data);
+      } catch (err) {
+        trackEl.innerHTML = '<div style="padding:1.25rem;color:#f87171;font-size:0.85rem;">Search failed.</div>';
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => loadTab('home'));
+  } else {
+    loadTab('home');
+  }
+})();

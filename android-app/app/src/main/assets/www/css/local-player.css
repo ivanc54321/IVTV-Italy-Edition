@@ -1,0 +1,1087 @@
+/* ==========================================================================
+   IVTV 2.0 — LOCAL MEDIA THEATER CINEMA CONTROLS SUITE
+   Activates inside #theater-modal-container.has-local-media-active
+   ========================================================================== */
+
+/* Hide Live TV EPG Ticker when playing Local Media or Hydra Native Cinema; show Seek Timeline instead */
+.theater-modal-container.has-local-media-active .theater-epg-ticker,
+.theater-modal-container.has-hydra-native-active .theater-epg-ticker {
+  display: none !important;
+}
+
+.local-theater-seek-row {
+  display: none;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.45rem 1.35rem 0.4rem;
+  width: 100%;
+  box-sizing: border-box;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.theater-modal-container.has-local-media-active .local-theater-seek-row,
+.theater-modal-container.has-hydra-native-active .local-theater-seek-row {
+  display: flex;
+}
+
+.theater-modal-overlay[data-theater-theme="apple"] .theater-modal-container.has-local-media-active .local-theater-seek-row,
+.theater-modal-overlay[data-theater-theme="apple"] .theater-modal-container.has-hydra-native-active .local-theater-seek-row {
+  background: rgba(26, 28, 36, 0.52);
+  backdrop-filter: blur(34px) saturate(185%);
+  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  padding: 0.7rem 1.35rem 0.48rem;
+}
+
+/* Top Metadata Line above Seek Bar */
+.local-seek-meta-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.local-seek-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.local-seek-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(100, 245, 180, 0.16);
+  color: #64f5b4;
+  border: 1px solid rgba(100, 245, 180, 0.3);
+  flex-shrink: 0;
+}
+
+.local-seek-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.local-seek-tech-info {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.58);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.local-seek-right-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.local-restart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.86);
+  border-radius: 999px;
+  padding: 0.16rem 0.56rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.local-restart-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.local-queue-pos {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.64);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Timeline Bar Row */
+.local-seek-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.local-time-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.local-time-total-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.75);
+  transition: color 0.16s ease;
+}
+
+.local-time-total-btn:hover {
+  color: #ffffff;
+}
+
+.local-seek-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: height 0.15s ease;
+  touch-action: none;
+}
+
+.local-seek-track::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.local-seek-track:hover,
+.local-seek-track.is-scrubbing {
+  height: 9px;
+}
+
+.local-seek-buffered {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.local-seek-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #00f076 0%, #64f5b4 100%);
+  border-radius: 999px;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(0, 240, 118, 0.42);
+}
+
+.theater-modal-overlay[data-theater-theme="hulu"] .local-seek-fill {
+  background: #1ce783;
+}
+
+.theater-modal-overlay[data-theater-theme="apple"] .local-seek-fill {
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+}
+
+.theater-modal-overlay[data-theater-theme="itvx"] .local-seek-fill {
+  background: linear-gradient(90deg, #35d990 0%, #d8f53e 100%);
+}
+
+.local-seek-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(0, 240, 118, 0.55);
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.local-seek-track:hover .local-seek-thumb,
+.local-seek-track.is-scrubbing .local-seek-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+  opacity: 1;
+}
+
+.local-seek-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  transform: translateX(-50%);
+  background: rgba(10, 14, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.12s ease;
+  z-index: 30;
+}
+
+.local-seek-track:hover .local-seek-tooltip,
+.local-seek-track.is-scrubbing .local-seek-tooltip {
+  opacity: 1;
+}
+
+/* Local Transport & Cinema Buttons inside .theater-controls-bar */
+.local-theater-tools-group {
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: nowrap;
+}
+
+.theater-modal-container.has-local-media-active .local-theater-tools-group,
+.theater-modal-container.has-hydra-native-active .local-theater-tools-group {
+  display: inline-flex;
+}
+
+/* When HydraHD falls back to an iframe embed, hide IVTV's bottom controls bar completely so two players never appear */
+.theater-modal-container.has-hydrahd-active.has-hydra-iframe-active .theater-controls-bar,
+.theater-modal-container.has-hydrahd-active.has-hydra-iframe-active .local-theater-seek-row {
+  display: none !important;
+}
+
+/* Compact Live TV Guide button while in Local Media mode so transport controls have generous breathing room */
+.theater-modal-container.has-local-media-active #theater-guide-toggle-btn .theater-btn-text,
+.theater-modal-container.has-local-media-active #theater-guide-toggle-btn .theater-kbd-pill {
+  display: none;
+}
+
+.local-ctrl-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.26rem;
+  height: 34px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+}
+
+.theater-modal-overlay[data-theater-theme]:not([data-theater-theme="classic"]) .local-ctrl-btn {
+  background: transparent;
+  border-color: transparent;
+}
+
+.local-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff;
+}
+
+.local-ctrl-btn.is-active {
+  color: #64f5b4 !important;
+  border-color: rgba(100, 245, 180, 0.4);
+}
+
+.local-ctrl-btn:focus-visible,
+.local-restart-btn:focus-visible,
+.local-seek-track:focus-visible {
+  outline: 2px solid #00ff88 !important;
+  outline-offset: 2px !important;
+}
+
+/* Popover Menus for Speed, Subtitles & Audio Tracks */
+.local-pop-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.local-pop-menu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 170px;
+  max-width: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: rgba(14, 18, 26, 0.96);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 0.4rem;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+  z-index: 60;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.local-pop-wrap.open .local-pop-menu {
+  display: flex;
+}
+
+.local-pop-header {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+  padding: 0.25rem 0.55rem 0.2rem;
+}
+
+.local-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 0.42rem 0.6rem;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.local-pop-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.local-pop-item.selected {
+  background: rgba(100, 245, 180, 0.14);
+  color: #64f5b4;
+  font-weight: 700;
+}
+
+/* On-Screen Center Skip / Speed Feedback Pill */
+.local-skip-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  background: rgba(10, 14, 20, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 28;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.local-skip-hud.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Crisp Cinema Subtitle Cue Styling */
+#theater-video::cue {
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  font-family: var(--font-sans, sans-serif);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+@media (max-width: 960px) {
+  .local-seek-tech-info {
+    display: none;
+  }
+  .local-ctrl-btn span.local-btn-sublabel {
+    display: none;
+  }
+}
+
+
+/* ==========================================================================
+   IVTV 2.0 — HYDRAHD MOVIES & STREAMING HUB + THEATER IFRAME CONTROLS
+   ========================================================================== */
+
+/* Theater Header HydraHD Toolbar */
+.theater-hydra-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.theater-hydra-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  background: rgba(16, 22, 32, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+
+.theater-hydra-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+
+.theater-hydra-pill.shield-on {
+  border-color: rgba(100, 245, 180, 0.45);
+  color: #64f5b4;
+  background: rgba(12, 34, 28, 0.78);
+}
+
+.theater-hydra-pill.shield-off {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  background: rgba(38, 28, 12, 0.78);
+}
+
+/* Invisible Top/Bottom Edge Wake Strips when HydraHD iframe is active & IVTV controls auto-hid */
+.hydrahd-edge-wake-zone {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  z-index: 26;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.hydrahd-edge-wake-zone.wake-top {
+  top: 0;
+}
+
+.hydrahd-edge-wake-zone.wake-bottom {
+  bottom: 0;
+}
+
+.theater-modal-container.has-hydrahd-active.controls-hidden .hydrahd-edge-wake-zone {
+  display: block;
+}
+
+/* Ensure scrolling works smoothly inside HydraHD iframe */
+.theater-modal-container.has-hydrahd-active .theater-iframe {
+  overflow: auto !important;
+  pointer-events: auto !important;
+}
+
+/* Theater HydraHD Server / Season / Episode Selectors */
+.theater-hydra-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(16, 22, 32, 0.88);
+  color: #f8fafc;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 999px;
+  padding: 0.34rem 0.78rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  max-width: 150px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.theater-hydra-select:hover,
+.theater-hydra-select:focus {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(24, 32, 46, 0.96);
+}
+
+/* Homepage HydraHD Movies & Streaming Cinema Hub */
+.hydra-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hydra-shield-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.82rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(20, 26, 36, 0.72);
+  color: #cbd5e1;
+  transition: all 0.2s ease;
+}
+
+.hydra-shield-toggle-pill.is-on {
+  border-color: rgba(0, 240, 118, 0.42);
+  background: rgba(0, 240, 118, 0.12);
+  color: #64f5b4;
+}
+
+.hydra-ext-link-btn {
+  text-decoration: none;
+}
+
+.hydra-cinema-shell {
+  position: relative;
+  border-radius: 22px;
+  padding: 1.35rem 1.4rem 1.45rem;
+  background:
+    radial-gradient(95% 120% at 92% 0%, rgba(251, 191, 36, 0.12) 0%, transparent 55%),
+    radial-gradient(80% 100% at 8% 100%, rgba(0, 240, 118, 0.1) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(16, 22, 32, 0.94) 0%, rgba(9, 13, 20, 0.97) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.hydra-cinema-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.hydra-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: rgba(6, 9, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.36rem 0.42rem 0.36rem 0.9rem;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hydra-search-form:focus-within {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.12);
+}
+
+.hydra-search-icon {
+  color: rgba(255, 255, 255, 0.5);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hydra-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-size: 0.92rem;
+  font-weight: 500;
+  outline: none;
+}
+
+.hydra-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.hydra-search-clear {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hydra-search-clear:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.hydra-search-submit {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #0b0f17;
+  border: none;
+  border-radius: 10px;
+  padding: 0.56rem 1.15rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.hydra-search-submit:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.hydra-category-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hydra-cat-pill {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  padding: 0.4rem 0.92rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hydra-cat-pill:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+}
+
+.hydra-cat-pill.active {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.14));
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.14);
+}
+
+.hydra-results-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.58);
+  font-weight: 600;
+}
+
+.hydra-poster-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0.25rem 0.15rem 0.5rem;
+}
+
+.hydra-poster-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.hydra-poster-grid .hydra-poster-card,
+.hydra-poster-grid .hydra-poster-skeleton {
+  flex: 0 0 172px;
+  min-width: 172px;
+}
+
+.hydra-poster-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: rgba(12, 16, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  color: #fff;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+}
+
+.hydra-poster-card:hover {
+  transform: translateY(-4px) scale(1.015);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.6), 0 0 22px rgba(251, 191, 36, 0.14);
+}
+
+.hydra-poster-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: linear-gradient(135deg, #161d2b, #0c1018);
+  overflow: hidden;
+}
+
+.hydra-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease, filter 0.25s ease;
+}
+
+.hydra-poster-card:hover .hydra-poster-img {
+  transform: scale(1.06);
+  filter: brightness(0.72);
+}
+
+.hydra-poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.72);
+  background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.18), rgba(15, 23, 42, 0.95));
+}
+
+.hydra-poster-badge-tl,
+.hydra-poster-badge-tr {
+  position: absolute;
+  top: 0.48rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.46rem;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  z-index: 2;
+}
+
+.hydra-poster-badge-tl {
+  left: 0.48rem;
+  background: rgba(11, 15, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #64f5b4;
+}
+
+.hydra-poster-badge-tr {
+  right: 0.48rem;
+  background: rgba(11, 15, 23, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  color: #fde68a;
+}
+
+.hydra-poster-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  z-index: 3;
+}
+
+.hydra-poster-card:hover .hydra-poster-play-overlay {
+  opacity: 1;
+}
+
+.hydra-poster-play-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #0b0f17;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(251, 191, 36, 0.45);
+}
+
+.hydra-poster-info {
+  padding: 0.62rem 0.68rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.hydra-poster-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hydra-poster-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.56);
+  font-weight: 600;
+}
+
+.hydra-poster-skeleton {
+  aspect-ratio: 2 / 3;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 200% 100%;
+  animation: hydraShimmer 1.35s infinite linear;
+}
+
+@keyframes hydraShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.hydra-empty-state {
+  grid-column: 1 / -1;
+  padding: 2.2rem 1rem;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .hydra-poster-grid .hydra-poster-card,
+  .hydra-poster-grid .hydra-poster-skeleton {
+    flex: 0 0 144px;
+    min-width: 144px;
+  }
+  .hydra-search-form {
+    flex-wrap: wrap;
+    padding: 0.5rem;
+  }
+  .hydra-search-submit {
+    width: 100%;
+  }
+}
+
+/* Header & Menu Update Indicator */
+.header-inner .navbar-glass {
+  margin-left: auto;
+}
+
+.nav-menu-update-dot {
+  margin-left: 0.15rem;
+  margin-right: 0.1rem;
+  flex-shrink: 0;
+}
+
+.nav-update-menu-item {
+  background: rgba(0, 240, 118, 0.08);
+  border: 1px solid rgba(0, 240, 118, 0.25);
+  border-radius: 10px;
+  margin-bottom: 0.25rem;
+}
+
+.nav-update-menu-item:hover {
+  background: rgba(0, 240, 118, 0.16);
+}
+
+.nav-update-menu-item .nav-burger-label {
+  color: #64f5b4;
+}
+
+.nav-update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00f076;
+  box-shadow: 0 0 8px #00f076;
+  animation: navUpdatePulse 1.8s infinite ease-in-out;
+}
+
+@keyframes navUpdatePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+/* About Us Modal */
+.about-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(4, 7, 13, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.about-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  border-radius: 24px;
+  padding: 2rem 2.1rem 1.75rem;
+  background:
+    radial-gradient(100% 120% at 90% 0%, rgba(251, 191, 36, 0.14) 0%, transparent 55%),
+    radial-gradient(90% 100% at 10% 100%, rgba(0, 240, 118, 0.12) 0%, transparent 58%),
+    linear-gradient(155deg, rgba(16, 22, 32, 0.96) 0%, rgba(9, 13, 20, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+.about-modal-close {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.about-modal-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.about-modal-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.about-modal-logo {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+}
+
+.about-modal-version {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #64f5b4;
+  background: rgba(0, 240, 118, 0.12);
+  border: 1px solid rgba(0, 240, 118, 0.32);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+}
+
+.about-modal-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.about-modal-lead {
+  margin: 0 0 0.75rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.about-modal-body {
+  margin: 0 0 1.25rem;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.about-modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.about-meta-tile {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.about-meta-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.about-meta-value {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.about-modal-footer {
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .about-modal-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}

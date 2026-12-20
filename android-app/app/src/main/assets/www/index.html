@@ -23,16 +23,17 @@
   <!-- CSS Stylesheets (Zero External Dependencies) -->
   <link rel="stylesheet" href="css/variables.css?v=116">
   <link rel="stylesheet" href="css/fonts.css?v=116">
-  <link rel="stylesheet" href="css/main.css?v=122">
+  <link rel="stylesheet" href="css/main.css?v=126">
   <link rel="stylesheet" href="css/components.css?v=116">
-  <link rel="stylesheet" href="css/player.css?v=123">
-  <link rel="stylesheet" href="css/theater-themes.css?v=123">
+  <link rel="stylesheet" href="css/player.css?v=146">
+  <link rel="stylesheet" href="css/theater-themes.css?v=146">
   <link rel="stylesheet" href="css/epg.css?v=116">
-  <link rel="stylesheet" href="css/radio.css?v=116">
-  <link rel="stylesheet" href="css/vision-cards.css?v=124">
+  <link rel="stylesheet" href="css/radio.css?v=120">
+  <link rel="stylesheet" href="css/vision-cards.css?v=146">
   <link rel="stylesheet" href="css/smart-ai.css?v=130">
   <link rel="stylesheet" href="css/youtube.css?v=138">
-  <link rel="stylesheet" href="css/local-media.css?v=141">
+  <link rel="stylesheet" href="css/local-media.css?v=153">
+  <link rel="stylesheet" href="css/local-player.css?v=153">
   <link rel="stylesheet" href="css/gemini-voice.css?v=135">
   <link rel="stylesheet" href="css/remote-nav.css?v=135">
 
@@ -58,11 +59,6 @@
        ========================================================================== -->
   <header class="app-header">
     <div class="header-inner">
-      <!-- Standalone Brand Logo (Separated from Navigation Bar) -->
-      <a href="#" class="brand-logo" id="brand-home-link" title="IVTV — Cinematic Live TV Player">
-        <img src="assets/images/ivtv-logo.png?v=57" alt="IVTV" class="brand-logo-image" />
-      </a>
-
       <!-- Navigation Bar (Minimized by Default, Expands on Click to Half Width Aligned to the Right) -->
       <nav class="navbar-glass minimized" id="navbar-glass" aria-label="Main Navigation">
         <!-- Minimized State Trigger Pill -->
@@ -75,6 +71,7 @@
             </span>
           </span>
           <span class="nav-expand-label">Menu</span>
+          <span class="nav-update-dot nav-menu-update-dot" id="nav-menu-update-dot" style="display: none;" title="Desktop app update available"></span>
           <span class="nav-expand-search-icon" aria-hidden="true">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </span>
@@ -170,6 +167,13 @@
                   <span class="nav-burger-hint">YouTube Music (LM) &amp; Live Streams</span>
                 </div>
               </button>
+              <button class="nav-burger-item" data-nav="movies" role="menuitem">
+                <span class="nav-burger-icon" style="color: #fbbf24;">🍿</span>
+                <div class="nav-burger-text">
+                  <span class="nav-burger-label">Movies &amp; Series (HydraHD)</span>
+                  <span class="nav-burger-hint">Stream On-Demand Cinema &amp; TV</span>
+                </div>
+              </button>
               <button class="nav-burger-item" data-nav="youtube" role="menuitem">
                 <span class="nav-burger-icon" style="color: #ff4d4f;">▶</span>
                 <div class="nav-burger-text">
@@ -245,6 +249,21 @@
                   <span class="nav-burger-hint">Windows Desktop App</span>
                 </div>
               </button>
+              <div class="nav-burger-divider"></div>
+              <button class="nav-burger-item nav-update-menu-item" id="nav-update-app-btn" role="menuitem" style="display: none;" title="A new IVTV desktop update is available — click to install">
+                <span class="nav-burger-icon"><span class="nav-update-dot" aria-hidden="true"></span></span>
+                <div class="nav-burger-text">
+                  <span class="nav-burger-label" id="nav-update-app-label">Update Available</span>
+                  <span class="nav-burger-hint" id="nav-update-app-hint">Install latest desktop release</span>
+                </div>
+              </button>
+              <button class="nav-burger-item" id="burger-about-btn" role="menuitem">
+                <span class="nav-burger-icon" style="color: #fbbf24;">✦</span>
+                <div class="nav-burger-text">
+                  <span class="nav-burger-label">About Us</span>
+                  <span class="nav-burger-hint">Vian Network &bull; Ivan Clague</span>
+                </div>
+              </button>
             </div>
           </div>
 
@@ -264,6 +283,11 @@
             <li>
               <button class="nav-pill-btn nav-pill-icon-btn" data-nav="music" title="Open Music &amp; YouTube Music Liked Playlist">
                 <span>🎵 Music</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-pill-btn nav-pill-icon-btn" data-nav="movies" title="Stream Movies &amp; TV Series in Cinema Theater (HydraHD)">
+                <span>🍿 Movies</span>
               </button>
             </li>
             <li>
@@ -338,74 +362,30 @@
       <div class="hero-gradient-overlay"></div>
     </div>
 
-    <div class="container">
-      <div class="hero-content">
-        <!-- Hero Details Left -->
-        <div class="hero-info">
-          <div class="hero-metadata" id="hero-badges" style="display: none;"></div>
+    <div class="container hero-stage">
+      <div class="hero-content hero-content-centered">
+        <div class="hero-metadata" id="hero-badges" style="display: none;"></div>
 
-          <h1 class="hero-title" id="hero-title">BLOCKBUSTERS & HIT SERIES</h1>
-          <p class="hero-description" id="hero-desc">
-            Stream world-class television, award-winning drama, and Hollywood cinema hits. Live Premier League, Sky Cinema premieres, and prestige originals all in one destination.
-          </p>
-
-        </div>
-
-        <!-- Hero Right Mini Thumbnails Carousel -->
-        <div class="hero-slider-wrap">
-          <div class="hero-cta-group">
+        <!-- Centered Hero Lockup: Enlarged IVTV Logo + Watch Live CTA -->
+        <div class="hero-centerpiece is-animating" id="hero-centerpiece">
+          <div class="hero-center-row">
+            <img src="assets/images/ivtv-logo.png?v=57" alt="IVTV" class="hero-center-logo" />
             <button class="hero-watch-live-btn" id="hero-play-btn" title="Watch Live Broadcast (Space or Enter)">
               <span class="live-play-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               </span>
               <span class="hero-btn-label">Watch Live</span>
             </button>
-
-            <button class="hero-glass-btn hero-guide-btn" id="hero-guide-btn" title="Open Interactive TV Guide & Listings (Press G)">
-              <span class="hero-btn-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-              </span>
-              <span class="hero-btn-label">TV Guide</span>
-              <kbd class="hero-kbd-pill" title="Press G on keyboard">G</kbd>
+            <button type="button" class="hero-mic-btn" id="hero-mic-btn" aria-pressed="false" title="Toggle 'Hey TV' Voice Control" aria-label="Toggle Hey TV Voice Control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
             </button>
-
-            <button type="button" class="hero-glass-btn hero-radio-btn" id="hero-radio-btn" title="Open UK Radio &amp; Spectrum Studio">
-              <span class="hero-btn-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
-                  <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
-                  <circle cx="12" cy="12" r="2"/>
-                  <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
-                  <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
-                </svg>
-              </span>
-              <span class="hero-btn-label">Radio Player</span>
-            </button>
-
-            <button type="button" class="hero-glass-btn hero-youtube-btn" id="hero-youtube-btn" title="Search &amp; Watch YouTube in Cinema Theater">
-              <span class="hero-btn-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="#ff4d4f"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-              </span>
-              <span class="hero-btn-label">YouTube</span>
+            <button type="button" class="hero-radio-btn" id="hero-radio-btn" title="Open UK Radio Studio" aria-label="Open UK Radio Studio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
             </button>
           </div>
-          <div class="hero-controls">
-            <div class="hero-pagination-bars" id="hero-pagination">
-              <!-- Bars populated via JavaScript -->
-            </div>
-            <div class="hero-nav-arrows">
-              <button class="hero-arrow-btn" id="hero-prev-btn" title="Previous Slide">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button class="hero-arrow-btn" id="hero-next-btn" title="Next Slide">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </div>
+          <div class="hero-shimmer-tagline" id="hero-shimmer-tagline" aria-live="polite">
+            <div class="hero-typed-wrap"><span id="hero-text-shimmer" class="wensity-text-shimmer" data-shimmer-paused="false">What do you want to watch?</span><span class="hero-typed-caret" aria-hidden="true"></span></div>
+            <span class="hero-voice-hint">Say &ldquo;Hey TV&rdquo; to talk to me</span>
           </div>
         </div>
       </div>
@@ -515,6 +495,70 @@
           <button class="carousel-nav-btn prev" data-target="smart-channels-track" title="Previous">‹</button>
           <div class="carousel-track" id="smart-channels-track"></div>
           <button class="carousel-nav-btn next" data-target="smart-channels-track" title="Next">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 0.65. HYDRAHD MOVIES & ON-DEMAND STREAMING CINEMA HUB -->
+    <section class="content-section" id="movies-hub-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="title-with-badge">
+            <h2 class="section-title">🍿 Movies &amp; Streaming Cinema</h2>
+            <span class="section-counter-badge" id="hydra-results-badge">HydraHD On-Demand</span>
+          </div>
+          <div class="section-header-actions hydra-header-actions">
+            <button type="button" class="hydra-shield-toggle-pill is-on" id="hydra-hub-shield-toggle" title="Toggle Ad &amp; Popup Shield for Theater Mode">
+              <span id="hydra-hub-shield-label">🛡 Ad-Shield: ON</span>
+            </button>
+            <a href="https://hydrahd.gd/" target="_blank" rel="noopener noreferrer" class="section-action-btn hydra-ext-link-btn" title="Open HydraHD in a new browser tab">
+              ↗ Open Site
+            </a>
+          </div>
+        </div>
+
+        <div class="hydra-cinema-shell">
+          <div class="hydra-cinema-controls">
+            <form class="hydra-search-form" id="hydra-search-form" autocomplete="off">
+              <span class="hydra-search-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input
+                type="text"
+                id="hydra-search-input"
+                class="hydra-search-input"
+                placeholder="Search any movie, TV series, or paste a HydraHD link..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="hydra-search-clear-btn" class="hydra-search-clear" title="Clear search" style="display:none;">✕</button>
+              <button type="submit" class="hydra-search-submit" id="hydra-search-submit-btn">Search Cinema</button>
+            </form>
+
+            <div class="hydra-category-pills" id="hydra-category-pills" role="tablist" aria-label="Cinema Categories">
+              <button type="button" class="hydra-cat-pill active" data-hydra-cat="trending">🔥 Trending</button>
+              <button type="button" class="hydra-cat-pill" data-hydra-cat="movies">🎬 Popular Movies</button>
+              <button type="button" class="hydra-cat-pill" data-hydra-cat="series">📺 TV Series</button>
+              <button type="button" class="hydra-cat-pill" data-hydra-cat="anime">✨ Anime</button>
+            </div>
+          </div>
+
+          <div class="hydra-results-meta" id="hydra-results-meta">
+            <span id="hydra-results-status">Loading trending movies &amp; series…</span>
+          </div>
+
+          <div class="carousel-track-wrapper">
+            <button class="carousel-nav-btn prev" data-target="hydra-results-grid" title="Previous">‹</button>
+            <div class="hydra-poster-grid carousel-track" id="hydra-results-grid" aria-live="polite">
+              <div class="hydra-poster-skeleton"></div>
+              <div class="hydra-poster-skeleton"></div>
+              <div class="hydra-poster-skeleton"></div>
+              <div class="hydra-poster-skeleton"></div>
+              <div class="hydra-poster-skeleton"></div>
+              <div class="hydra-poster-skeleton"></div>
+            </div>
+            <button class="carousel-nav-btn next" data-target="hydra-results-grid" title="Next">›</button>
+          </div>
         </div>
       </div>
     </section>
@@ -646,6 +690,46 @@
     </section>
 
     <!-- 0.85. LOCAL MEDIA FOLDER PLAYER -->
+    <!-- 0.85. YOUTUBE MUSIC (SIGNED-IN ACCOUNT) -->
+    <section class="content-section" id="youtube-music-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="title-with-badge">
+            <h2 class="section-title">YouTube Music</h2>
+            <span class="section-counter-badge" id="ytmusic-account-badge">Checking account…</span>
+          </div>
+          <div class="section-header-actions">
+            <button type="button" class="section-action-btn" id="ytmusic-auth-btn" onclick="document.getElementById('yt-auth-btn')?.click()">
+              Sign In / Account 🎵
+            </button>
+          </div>
+        </div>
+
+        <div class="hydra-cinema-shell" style="margin-bottom: 0.9rem;">
+          <div class="hydra-cinema-controls">
+            <form class="hydra-search-form" id="ytmusic-search-form" autocomplete="off">
+              <span class="hydra-search-icon" aria-hidden="true">🎵</span>
+              <input type="search" id="ytmusic-search-input" class="hydra-search-input" placeholder="Search YouTube Music — songs, artists, albums, playlists…" autocomplete="off" spellcheck="false">
+              <button type="submit" class="hydra-search-submit">Search Music</button>
+            </form>
+            <div class="hydra-category-pills" id="ytmusic-tabs" role="tablist" aria-label="YouTube Music Categories">
+              <button type="button" class="hydra-cat-pill active" data-ytm-tab="home">🏠 Home Mixes</button>
+              <button type="button" class="hydra-cat-pill" data-ytm-tab="discover">🧭 Discover Music</button>
+              <button type="button" class="hydra-cat-pill" data-ytm-tab="liked">❤️ Liked Music</button>
+              <button type="button" class="hydra-cat-pill" data-ytm-tab="playlists">🎵 Playlists</button>
+              <button type="button" class="hydra-cat-pill" data-ytm-tab="charts">🔥 Charts</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="carousel-track-wrapper">
+          <button class="carousel-nav-btn prev" data-target="ytmusic-track" title="Previous">‹</button>
+          <div class="carousel-track" id="ytmusic-track"></div>
+          <button class="carousel-nav-btn next" data-target="ytmusic-track" title="Next">›</button>
+        </div>
+      </div>
+    </section>
+
     <section class="content-section" id="local-media-section">
       <div class="container">
         <div class="section-header">
@@ -659,21 +743,12 @@
         </div>
 
         <div class="local-hub-bar">
-          <div class="local-hub-controls">
-            <button type="button" class="local-pick-btn" id="local-pick-folder-btn" title="Browse your PC hard drive directly (zero upload)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              <span id="local-pick-folder-label">Browse Hard Drive</span>
+          <div class="local-folder-tabs-row">
+            <div class="local-folder-tabs" id="local-folder-tabs" role="tablist"></div>
+            <button type="button" class="local-pick-btn" id="local-pick-folder-btn" title="Add a folder from your drive">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="local-pick-folder-label">Add folder</span>
             </button>
-
-            <form class="local-path-form" id="local-folder-path-form" autocomplete="off">
-              <input type="text" id="local-folder-path-input" name="ivtv_local_folder_path" class="local-path-input" placeholder="Or type any hard-drive path (e.g. D:\Movies or C:\Users\ivanc\Videos)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly />
-              <button type="submit" class="local-path-submit">Open Path</button>
-            </form>
-          </div>
-
-          <div class="local-locations-row" id="local-quick-locations-wrap" style="display: none;">
-            <span class="smart-presets-label">Drives &amp; Folders:</span>
-            <div class="local-locations-chips" id="local-quick-locations"></div>
           </div>
 
           <div class="local-hub-subrow">
@@ -909,10 +984,8 @@
           </div>
         </div>
 
-        <div class="carousel-track-wrapper">
-          <button class="carousel-nav-btn prev" data-target="radio-home-track" title="Previous">‹</button>
-          <div class="carousel-track" id="radio-home-track"></div>
-          <button class="carousel-nav-btn next" data-target="radio-home-track" title="Next">›</button>
+        <div class="radio-accordion-wrap">
+          <div class="cc-cards" id="radio-home-track"></div>
         </div>
       </div>
     </section>
@@ -967,6 +1040,24 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <!-- HydraHD Streaming Header Controls (Visible when HydraHD Cinema Mode is Active) -->
+          <div id="theater-hydra-toolbar" class="theater-hydra-toolbar" style="display: none;">
+            <select id="theater-hydra-server-select" class="theater-hydra-select" title="Switch Streaming Server" style="display: none;"></select>
+            <select id="theater-hydra-season-select" class="theater-hydra-select" title="Select Season" style="display: none;"></select>
+            <select id="theater-hydra-episode-select" class="theater-hydra-select" title="Select Episode" style="display: none;"></select>
+            <button type="button" id="theater-hydra-home-btn" class="theater-hydra-pill" title="Browse Movies &amp; Series">
+              <span>🎬 Browse</span>
+            </button>
+            <button type="button" id="theater-hydra-reload-btn" class="theater-hydra-pill" title="Reload Stream Player">
+              <span>↻ Reload</span>
+            </button>
+            <button type="button" id="theater-hydra-shield-btn" class="theater-hydra-pill shield-on" title="Toggle Ad &amp; Popup Shield (Sandbox)">
+              <span id="theater-hydra-shield-label">🛡 Shield: ON</span>
+            </button>
+            <a href="https://hydrahd.gd/" target="_blank" rel="noopener noreferrer" id="theater-hydra-ext-btn" class="theater-hydra-pill" title="Open HydraHD page in external tab">
+              <span>↗ Tab</span>
+            </a>
+          </div>
           <button type="button" id="theater-yt-direct-btn" class="theater-action-btn" style="display: none; align-items: center; gap: 0.38rem; background: rgba(20, 26, 36, 0.72); backdrop-filter: blur(16px); color: #fde68a; font-weight: 700; padding: 0.34rem 0.78rem; border-radius: 999px; font-size: 0.76rem; border: 1px solid rgba(253, 230, 138, 0.36);" title="Switch to IVTV Direct 1080p HD Player (Ad-Free + Audio Booster + Bypasses Embed Blocks)">
             <span>⚡ Direct HD</span>
           </button>
@@ -1168,17 +1259,19 @@
 
         <!-- Pure Zero-Clutter Fullscreen: Bottom-edge hover slides up Quick Surf (with Exit Fullscreen icon inside) -->
 
-        <!-- Top-Left Floating Broadcast HUD (Active in Hulu Broadcast & Apple Cinema Glass Themes) -->
-        <div class="theater-broadcast-hud" id="theater-broadcast-hud" aria-hidden="true">
-          <div class="broadcast-hud-top-line">
-            <span class="broadcast-hud-logo" id="broadcast-hud-logo">HD</span>
-            <span class="broadcast-hud-time" id="broadcast-hud-time">LIVE</span>
-          </div>
-          <h2 class="broadcast-hud-title" id="broadcast-hud-title">Live Broadcast</h2>
-          <div class="broadcast-hud-sub" id="broadcast-hud-sub">IVTV Live HD Stream</div>
-          <div class="broadcast-hud-badges">
-            <span class="broadcast-tech-badge">HD</span>
-            <span class="broadcast-tech-badge">5.1</span>
+        <!-- Top-Left Floating Broadcast HUD (Stacked Across All Themes: Large Channel Logo on Top + Programme Info Underneath) -->
+        <div class="theater-broadcast-hud" id="theater-broadcast-hud">
+          <button type="button" class="broadcast-hud-logo" id="broadcast-hud-logo" title="Currently Playing Channel — Click for Program Info (I)" aria-label="Currently Playing Channel Info">HD</button>
+          <div class="broadcast-hud-meta-stack" id="broadcast-hud-meta-stack">
+            <div class="broadcast-hud-top-line">
+              <span class="broadcast-hud-time" id="broadcast-hud-time">LIVE</span>
+              <div class="broadcast-hud-badges">
+                <span class="broadcast-tech-badge">HD</span>
+                <span class="broadcast-tech-badge">5.1</span>
+              </div>
+            </div>
+            <h2 class="broadcast-hud-title" id="broadcast-hud-title">Live Broadcast</h2>
+            <div class="broadcast-hud-sub" id="broadcast-hud-sub">IVTV Live HD Stream</div>
           </div>
         </div>
 
@@ -1277,11 +1370,12 @@
       <div class="theater-bottom-overlay" id="theater-bottom-overlay">
         <!-- In-Player Now & Next Ticker with Currently Playing Channel Logo -->
         <div class="theater-epg-ticker" id="theater-epg-ticker">
-          <!-- Currently Playing Channel Logo & Identity Pill -->
-          <button type="button" class="theater-playing-channel-pill" id="theater-bottom-playing-channel" title="Currently Playing Channel — Click for Program Info (I)" aria-label="Currently Playing Channel Info">
-            <span class="theater-playing-logo-wrap" id="theater-bottom-channel-logo"></span>
+          <!-- Compact Text-Only Channel Identity in Bottom Bar (Logo Moved to Top-Left) -->
+          <button type="button" class="theater-playing-channel-pill text-only-channel-pill" id="theater-bottom-playing-channel" title="Currently Playing Channel — Click for Program Info (I)" aria-label="Currently Playing Channel Info">
+            <span class="theater-playing-logo-wrap" id="theater-bottom-channel-logo" style="display: none;" aria-hidden="true"></span>
             <span class="theater-playing-meta">
               <span class="theater-playing-ch-num" id="theater-bottom-channel-num">LIVE HD</span>
+              <span class="theater-playing-dot-sep" id="theater-bottom-channel-sep" aria-hidden="true">•</span>
               <span class="theater-playing-ch-name" id="theater-bottom-channel-name">Channel</span>
             </span>
           </button>
@@ -1554,6 +1648,18 @@
                   <span class="more-menu-label">YouTube Cinema</span>
                 </button>
 
+                <!-- YouTube Music -->
+                <button type="button" class="more-menu-item" id="theater-ytmusic-btn" role="menuitem" title="Open YouTube Music">
+                  <span class="more-menu-icon" style="color: #ff4e45;">🎵</span>
+                  <span class="more-menu-label">YouTube Music</span>
+                </button>
+
+                <!-- HydraHD Movies & Series -->
+                <button type="button" class="more-menu-item" id="theater-hydrahd-btn" role="menuitem" title="Stream Movies &amp; TV Series in Theater (HydraHD)">
+                  <span class="more-menu-icon" style="color: #fbbf24;">🍿</span>
+                  <span class="more-menu-label">Movies &amp; TV (HydraHD)</span>
+                </button>
+
                 <!-- Local Media Folder -->
                 <button type="button" class="more-menu-item" id="theater-local-btn" role="menuitem" title="Play Local Media from a Folder">
                   <span class="more-menu-icon" style="color: #64f5b4;">
@@ -1594,7 +1700,7 @@
       </div>
 
       <!-- In-Player Channel Surfing Overlay (Minimalist Cinema Slide-Up Bar) -->
-      <div class="theater-channel-surf-section collapsed" id="theater-surf-drawer" aria-label="Quick Channel Surf">
+      <div class="theater-channel-surf-section collapsed" id="theater-surf-drawer" data-surf-layout="strip" aria-label="Quick Channel Surf">
         <div class="surf-header">
           <div class="surf-header-top">
             <div class="surf-header-left">
@@ -1622,6 +1728,29 @@
               <span class="surf-edit-hint-badge" id="theater-surf-edit-hint" style="display: none;">
                 ★ Drag favorited channels to reorder
               </span>
+
+              <!-- Quick Surf Radio Player Button -->
+              <button type="button" class="surf-radio-btn" id="theater-surf-radio-btn" title="Open UK Radio &amp; Spectrum Studio" aria-label="Open Radio Player">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                <span>Radio</span>
+              </button>
+
+              <!-- Switchable Quick Surf Layout Variations (Strip / Grid / List) -->
+              <div class="surf-layout-switcher" id="theater-surf-layout-switcher" role="group" aria-label="Quick Surf Layout">
+                <button type="button" class="surf-layout-btn active" data-surf-layout="strip" aria-pressed="true" title="Horizontal Strip Layout">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="6" height="10" rx="1"/><rect x="9" y="7" width="6" height="10" rx="1"/><rect x="16" y="7" width="6" height="10" rx="1"/></svg>
+                  <span>Strip</span>
+                </button>
+                <button type="button" class="surf-layout-btn" data-surf-layout="grid" aria-pressed="false" title="Multi-Row Grid Layout">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                  <span>Grid</span>
+                </button>
+                <button type="button" class="surf-layout-btn" data-surf-layout="list" aria-pressed="false" title="Compact Broadcast List Layout">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                  <span>List</span>
+                </button>
+              </div>
+
               <button type="button" class="surf-edit-favs-btn" id="theater-surf-edit-favs-btn" title="Edit &amp; drag favorited channels to position them in the order you want" aria-label="Edit Favorites" aria-pressed="false">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 20h9"/>
@@ -1668,6 +1797,7 @@
             <button class="surf-cat-pill" data-category="Plex" id="surf-cat-plex" style="display: none;">🎬 Plex</button>
             <button class="surf-cat-pill" data-category="Radio">📻 Radio</button>
             <button class="surf-cat-pill" data-category="Music">🎵 Music</button>
+            <button class="surf-cat-pill" data-category="Movies">🍿 Movies</button>
             <button class="surf-cat-pill" data-category="YouTube">▶ YouTube</button>
             <button class="surf-cat-pill" data-category="Local">📁 Local</button>
             <button class="surf-cat-pill" data-category="Sports">🏆 Sports</button>
@@ -2029,9 +2159,9 @@
           <h2 class="radio-studio-title">Live UK Radio &amp; Spectrum Analyser</h2>
         </div>
         <div class="radio-studio-header-actions">
-          <button type="button" class="radio-icon-btn" id="radio-fullscreen-btn" title="Fullscreen Visualizer (F)">
+          <button type="button" class="radio-icon-btn" id="radio-fullscreen-btn" title="Theatre Mode (F)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-            <span>Visualizer</span>
+            <span>Theatre</span>
           </button>
           <button type="button" class="radio-icon-btn" id="radio-minimize-btn" title="Minimize to Mini Bar (Keep Playing)">
             <span>Minimize</span>
@@ -2044,6 +2174,22 @@
       <div class="radio-stage-card">
         <div class="radio-canvas-wrap">
           <canvas id="radio-spectrum-canvas"></canvas>
+          <!-- Theatre Mode Cinematic HUD (visible in .is-fullscreen) -->
+          <div class="radio-theatre-hud" id="radio-theatre-hud">
+            <div class="radio-theatre-left">
+              <div class="radio-theatre-title" id="radio-theatre-title">Select a UK Radio Station</div>
+              <div class="radio-theatre-subtitle" id="radio-theatre-subtitle">Live UK Radio &amp; Spectrum Visualizer</div>
+            </div>
+            <button type="button" class="radio-theatre-play-btn" id="radio-theatre-play-btn" title="Play / Pause (Space)" aria-label="Play or Pause">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+            <div class="radio-theatre-right">
+              <div class="radio-theatre-timer" id="radio-theatre-timer">00:00</div>
+              <div class="radio-theatre-level-track" aria-hidden="true">
+                <div class="radio-theatre-level-fill" id="radio-theatre-level-fill"></div>
+              </div>
+            </div>
+          </div>
           <div class="radio-stage-hud">
             <div class="radio-stage-top-row">
               <div class="radio-now-station">
@@ -2054,11 +2200,11 @@
                 </div>
               </div>
               <div class="radio-stage-mode-pills">
-                <button type="button" class="radio-viz-pill active" data-viz="minimal">Minimal Lines</button>
+                <button type="button" class="radio-viz-pill active" data-viz="vu">Studio VU</button>
+                <button type="button" class="radio-viz-pill" data-viz="radial">Luminous</button>
+                <button type="button" class="radio-viz-pill" data-viz="minimal">Minimal Lines</button>
                 <button type="button" class="radio-viz-pill" data-viz="bars">LED Bars</button>
                 <button type="button" class="radio-viz-pill" data-viz="wave">Waveform</button>
-                <button type="button" class="radio-viz-pill" data-viz="radial">Radial</button>
-                <button type="button" class="radio-viz-pill" data-viz="vu">Studio VU</button>
               </div>
             </div>
 
@@ -2145,7 +2291,32 @@
           </div>
         </div>
 
-        <div class="radio-station-grid" id="radio-station-grid"></div>
+        <div class="radio-studio-accordion-wrap">
+          <div class="cc-cards radio-studio-cc-cards" id="radio-station-grid"></div>
+          <div class="radio-accordion-pager" id="radio-studio-pager" style="display:none;">
+            <button type="button" class="radio-pager-btn" id="radio-studio-prev" title="Previous 5 stations" aria-label="Previous 5 stations">‹ Prev</button>
+            <span class="radio-pager-info" id="radio-studio-page-info">1–5 of 5</span>
+            <button type="button" class="radio-pager-btn" id="radio-studio-next" title="Next 5 stations" aria-label="Next 5 stations">Next ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Theatre Mode Bottom-Edge Hover Slide-Up Station Drawer -->
+    <div class="radio-theatre-drawer" id="radio-theatre-drawer" aria-label="Theatre Mode Stations">
+      <div class="radio-theatre-drawer-trigger" aria-hidden="true">
+        <span class="radio-theatre-drawer-pill">▲ Stations</span>
+      </div>
+      <div class="radio-theatre-drawer-panel">
+        <div class="radio-theatre-drawer-header">
+          <span class="radio-theatre-drawer-title">Live Stations</span>
+          <div class="radio-accordion-pager" id="radio-theatre-pager" style="display:none;">
+            <button type="button" class="radio-pager-btn" id="radio-theatre-prev" title="Previous 5 stations" aria-label="Previous 5 stations">‹ Prev</button>
+            <span class="radio-pager-info" id="radio-theatre-page-info">1–5 of 5</span>
+            <button type="button" class="radio-pager-btn" id="radio-theatre-next" title="Next 5 stations" aria-label="Next 5 stations">Next ›</button>
+          </div>
+        </div>
+        <div class="cc-cards radio-theatre-cc-cards" id="radio-theatre-station-grid"></div>
       </div>
     </div>
   </div>
@@ -2161,20 +2332,56 @@
     <button type="button" class="radio-icon-btn icon-only" id="radio-mini-stop-btn" title="Stop Radio">✕</button>
   </div>
 
+  <!-- About Us Modal (Vian Network / Ivan Clague) -->
+  <div class="about-modal-backdrop" id="about-us-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" style="display: none;">
+    <div class="about-modal-card">
+      <button type="button" class="about-modal-close" id="about-modal-close" aria-label="Close About Us">✕</button>
+      <div class="about-modal-brand">
+        <img src="assets/images/ivtv-logo.png?v=57" alt="IVTV" class="about-modal-logo" />
+        <span class="about-modal-version" id="about-app-version">IVTV 2.0</span>
+      </div>
+      <h2 class="about-modal-title" id="about-modal-title">About IVTV</h2>
+      <p class="about-modal-lead">
+        <strong>IVTV</strong> is a next-generation live television, cinema, and media streaming platform engineered by <strong>Vian Network</strong>, a digital media and software studio founded by <strong>Ivan Clague</strong>.
+      </p>
+      <p class="about-modal-body">
+        Built with a focus on speed, visual clarity, and effortless control, IVTV unifies live UK &amp; US broadcasts, on-demand cinema, YouTube, UK radio, and local media inside a seamless, distraction-free Theater experience.
+      </p>
+      <div class="about-modal-meta-grid">
+        <div class="about-meta-tile">
+          <span class="about-meta-label">Created By</span>
+          <span class="about-meta-value">Vian Network</span>
+        </div>
+        <div class="about-meta-tile">
+          <span class="about-meta-label">Founder</span>
+          <span class="about-meta-value">Ivan Clague</span>
+        </div>
+        <div class="about-meta-tile">
+          <span class="about-meta-label">Experience</span>
+          <span class="about-meta-value">Live TV &bull; Cinema &bull; Radio</span>
+        </div>
+      </div>
+      <div class="about-modal-footer">
+        <span>&copy; 2026 Vian Network. All rights reserved.</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="js/data.js?v=115"></script>
   <script src="js/auth.js?v=130"></script>
   <script src="js/favorites.js?v=141"></script>
   <script src="js/epg.js?v=116"></script>
-  <script src="js/smart-ai.js?v=125"></script>
+  <script src="js/smart-ai.js?v=146"></script>
   <script src="js/youtube.js?v=140"></script>
-  <script src="js/local-media.js?v=142"></script>
-  <script src="js/gemini-voice.js?v=138"></script>
-  <script src="js/player.js?v=141"></script>
+  <script src="js/local-media.js?v=153"></script>
+  <script src="js/gemini-voice.js?v=140"></script>
+  <script src="js/local-player.js?v=153"></script>
+  <script src="js/player.js?v=146"></script>
   <script src="js/us-channels.js?v=115"></script>
-  <script src="js/radio.js?v=115"></script>
-  <script src="js/ui.js?v=141"></script>
+  <script src="js/radio.js?v=150"></script>
+  <script src="js/ui.js?v=147"></script>
   <script src="js/remote-nav.js?v=138"></script>
-  <script src="js/app.js?v=141"></script>
+  <script src="js/app.js?v=149"></script>
 </body>
 </html>

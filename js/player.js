@@ -4151,7 +4151,11 @@ class PlayerController {
       } else if (this.currentChannel && this.currentChannel.directHlsUrl) {
         this.fallbackEmbedUrl = '';
         this.backupStreamUrl = '';
-        this.initHlsStream(this.currentChannel.directHlsUrl, channelId, '', '', '');
+        const isAndroidApk = Boolean(window.AndroidYouTubeAuth);
+        const hlsTarget = isAndroidApk && !this.currentChannel.directHlsUrl.startsWith('/api/')
+          ? `/api/proxy/hls?url=${encodeURIComponent(this.currentChannel.directHlsUrl)}`
+          : this.currentChannel.directHlsUrl;
+        this.initHlsStream(hlsTarget, channelId, '', '', '');
       } else if (data && data.fallbackEmbedUrl) {
         console.log('[IVTV Player] Direct HLS unavailable, auto-switching to Mirror Player.');
         this.loadEmbedMirror(channelId, data.fallbackEmbedUrl);
@@ -4176,11 +4180,12 @@ class PlayerController {
       : streamUrl;
 
     const isUsChannel = this.currentChannel?.category === 'US TV';
+    const isAndroidApk = Boolean(window.AndroidYouTubeAuth);
 
     if (window.Hls && Hls.isSupported()) {
       // Tuned buffer settings for smooth US channel playback across CDN connections
       const hlsConfig = isUsChannel ? {
-        enableWorker: true,
+        enableWorker: !isAndroidApk,
         lowLatencyMode: false,
         backBufferLength: 30, // Prune segments >30s behind playhead to keep RAM optimal
         maxBufferLength: 30,  // Deep 30s forward buffer eliminates buffering & stuttering
@@ -4229,6 +4234,7 @@ class PlayerController {
         fragLoadingRetryDelay: 1000
       };
 
+      hlsConfig.enableWorker = !isAndroidApk;
       hlsConfig.enableCEA708Captions = false;
       hlsConfig.enableWebVTT = false;
       hlsConfig.enableIMSC1 = false;

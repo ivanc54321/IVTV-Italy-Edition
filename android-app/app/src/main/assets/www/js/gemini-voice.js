@@ -125,6 +125,18 @@
       } catch (e) {}
     }
 
+    pickBritishFemaleVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const v = window.speechSynthesis.getVoices() || [];
+      const gb = v.filter(x => /^en[-_]GB$/i.test(x.lang));
+      const rank = [/Google UK English Female/i, /Sonia/i, /Libby/i, /Hazel/i, /Susan/i, /Maisie/i, /Female/i];
+      for (const re of rank) {
+        const m = gb.find(x => re.test(x.name));
+        if (m) return m;
+      }
+      return gb[0] || v.find(x => /^en/i.test(x.lang)) || null;
+    }
+
     speakReply(text) {
       if (!text || !this.ttsEnabled || !('speechSynthesis' in window)) {
         this.scheduleHideHud(4500);
@@ -134,12 +146,11 @@
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices() || [];
-        const preferred = voices.find(v => /Google UK English|Sonia|Ryan|Libby|Natural/i.test(v.name))
-          || voices.find(v => /^en(-|_)/i.test(v.lang));
+        const preferred = this.pickBritishFemaleVoice();
         if (preferred) utter.voice = preferred;
-        utter.rate = 1.04;
-        utter.pitch = 1.0;
+        utter.lang = 'en-GB';
+        utter.rate = 1.0;
+        utter.pitch = 1.05;
 
         utter.onstart = () => {
           this.duckVideoVolume(true);
@@ -238,7 +249,7 @@
 
           if (continuousWakeMode && !this.awaitingWakeCommand) {
             const combined = (finalTranscript || interim).toLowerCase().trim();
-            const wakeMatch = combined.match(/\b(?:hey|hi|ok|okay)\s+(?:ivtv|iv\s*tv|tv)\b(.*)$/i);
+            const wakeMatch = combined.match(/\b(?:hey|hi|ok|okay)\s+(?:ivtv|iv\s*tv|t\s*v|tee\s*vee|tv)\b(.*)$/i);
             if (wakeMatch) {
               const remainder = (wakeMatch[1] || '').trim();
               if (finalTranscript && remainder.length > 2) {
@@ -260,7 +271,7 @@
           }
 
           if (finalTranscript) {
-            const cleaned = finalTranscript.replace(/^\s*(?:hey|hi|ok|okay)\s+(?:ivtv|iv\s*tv|tv)\s*/i, '').trim();
+            const cleaned = finalTranscript.replace(/^\s*(?:hey|hi|ok|okay)\s+(?:ivtv|iv\s*tv|t\s*v|tee\s*vee|tv)\s*/i, '').trim();
             this.awaitingWakeCommand = false;
             this.duckVideoVolume(false);
             if (!continuousWakeMode) {
@@ -291,7 +302,7 @@
           this.isListening = false;
           this.duckVideoVolume(false);
           this.updateUIState();
-          if (this.wakeWordEnabled && this.isTheaterOpen()) {
+          if (this.wakeWordEnabled) {
             setTimeout(() => {
               if (this.wakeWordEnabled && !this.isListening) {
                 this.startRecognition(true);
@@ -661,6 +672,7 @@ Return ONLY valid JSON matching ONE of these actions:
 
     updateUIState() {
       const micBtn = document.getElementById('theater-voice-btn');
+      const heroMicBtn = document.getElementById('hero-mic-btn');
       const wakeBtn = document.getElementById('theater-wakeword-btn');
       const wakeVal = document.getElementById('theater-wakeword-label');
       const ttsBtn = document.getElementById('voice-hud-tts-btn');
@@ -669,6 +681,15 @@ Return ONLY valid JSON matching ONE of these actions:
       if (micBtn) {
         micBtn.classList.toggle('is-listening', this.isListening);
         micBtn.classList.toggle('is-wake-active', this.wakeWordEnabled);
+      }
+      if (heroMicBtn) {
+        heroMicBtn.classList.toggle('is-listening', this.wakeWordEnabled && this.isListening);
+        heroMicBtn.classList.toggle('is-wake-active', this.wakeWordEnabled);
+        heroMicBtn.setAttribute('aria-pressed', this.wakeWordEnabled ? 'true' : 'false');
+      }
+      const heroTagline = document.getElementById('hero-shimmer-tagline');
+      if (heroTagline) {
+        heroTagline.classList.toggle('is-visible', this.wakeWordEnabled);
       }
       if (wakeBtn) {
         wakeBtn.classList.toggle('active', this.wakeWordEnabled);
@@ -820,7 +841,7 @@ Return ONLY valid JSON matching ONE of these actions:
       });
 
       this.updateUIState();
-      if (this.wakeWordEnabled && this.isTheaterOpen()) {
+      if (this.wakeWordEnabled) {
         this.startRecognition(true);
       }
     }

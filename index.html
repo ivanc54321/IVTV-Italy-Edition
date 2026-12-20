@@ -23,12 +23,12 @@
   <!-- CSS Stylesheets (Zero External Dependencies) -->
   <link rel="stylesheet" href="css/variables.css?v=116">
   <link rel="stylesheet" href="css/fonts.css?v=116">
-  <link rel="stylesheet" href="css/main.css?v=125">
+  <link rel="stylesheet" href="css/main.css?v=126">
   <link rel="stylesheet" href="css/components.css?v=116">
   <link rel="stylesheet" href="css/player.css?v=146">
   <link rel="stylesheet" href="css/theater-themes.css?v=146">
   <link rel="stylesheet" href="css/epg.css?v=116">
-  <link rel="stylesheet" href="css/radio.css?v=119">
+  <link rel="stylesheet" href="css/radio.css?v=120">
   <link rel="stylesheet" href="css/vision-cards.css?v=146">
   <link rel="stylesheet" href="css/smart-ai.css?v=130">
   <link rel="stylesheet" href="css/youtube.css?v=138">
@@ -378,6 +378,9 @@
             </button>
             <button type="button" class="hero-mic-btn" id="hero-mic-btn" aria-pressed="false" title="Toggle 'Hey TV' Voice Control" aria-label="Toggle Hey TV Voice Control">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+            </button>
+            <button type="button" class="hero-radio-btn" id="hero-radio-btn" title="Open UK Radio Studio" aria-label="Open UK Radio Studio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
             </button>
           </div>
           <div class="hero-shimmer-tagline" id="hero-shimmer-tagline" aria-live="polite">
@@ -2197,11 +2200,11 @@
                 </div>
               </div>
               <div class="radio-stage-mode-pills">
-                <button type="button" class="radio-viz-pill active" data-viz="radial">Luminous</button>
+                <button type="button" class="radio-viz-pill active" data-viz="vu">Studio VU</button>
+                <button type="button" class="radio-viz-pill" data-viz="radial">Luminous</button>
                 <button type="button" class="radio-viz-pill" data-viz="minimal">Minimal Lines</button>
                 <button type="button" class="radio-viz-pill" data-viz="bars">LED Bars</button>
                 <button type="button" class="radio-viz-pill" data-viz="wave">Waveform</button>
-                <button type="button" class="radio-viz-pill" data-viz="vu">Studio VU</button>
               </div>
             </div>
 
@@ -2376,9 +2379,9 @@
   <script src="js/local-player.js?v=153"></script>
   <script src="js/player.js?v=146"></script>
   <script src="js/us-channels.js?v=115"></script>
-  <script src="js/radio.js?v=148"></script>
+  <script src="js/radio.js?v=150"></script>
   <script src="js/ui.js?v=147"></script>
   <script src="js/remote-nav.js?v=138"></script>
-  <script src="js/app.js?v=148"></script>
+  <script src="js/app.js?v=149"></script>
 </body>
 </html>

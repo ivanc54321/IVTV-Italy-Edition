@@ -455,6 +455,14 @@ document.addEventListener('DOMContentLoaded', () => {
       window.ivtvGeminiVoice?.toggleWakeWord();
     });
   }
+  const radioBtn = document.getElementById('hero-radio-btn');
+  if (radioBtn) {
+    radioBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.ivtvRadio?.openStudio('hip-hop');
+    });
+  }
   if (!el) return;
   const prompts = [
     'What do you want to watch?',

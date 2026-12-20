@@ -2230,31 +2230,64 @@
   display: inline-flex;
 }
 
-.surf-close-btn {
+/* Quick Surf Radio Button & 3-Way Layout Switcher (Minimalist Pill-Free) */
+.surf-radio-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 30px;
+  gap: 0.35rem;
   height: 30px;
-  padding: 0;
-  border-radius: 9999px;
-  gap: 0;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: var(--text-secondary);
-  font-size: 0.72rem;
+  padding: 0 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.84);
+  font-family: var(--font-sans);
+  font-size: 0.73rem;
   font-weight: 600;
-  padding: 0.28rem 0.75rem;
-  border-radius: 9999px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
-.surf-close-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+.surf-radio-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #00ff88;
+}
+
+.surf-layout-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.25rem;
+}
+
+.surf-layout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 28px;
+  padding: 0 0.44rem;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.56);
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.surf-layout-btn:hover {
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.surf-layout-btn.active {
+  color: var(--accent-emerald, #00f076);
+  background: transparent;
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
 /* Carousel Track & Nav Buttons */
@@ -2328,27 +2361,26 @@
    ========================================================================== */
 
 .surf-channel-item {
-  flex: 0 0 240px;
-  min-width: 240px;
-  background: linear-gradient(145deg, rgba(16, 26, 21, 0.85) 0%, rgba(9, 15, 12, 0.92) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 12px;
+  flex: 0 0 232px;
+  min-width: 232px;
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 10px;
   padding: 0.65rem 0.8rem;
   cursor: pointer;
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.2s ease,
-              background 0.2s ease;
+  transition: transform 0.2s ease,
+              background 0.2s ease,
+              box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.45rem;
   user-select: none;
   text-align: left;
   font-family: inherit;
   color: inherit;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
   position: relative;
   overflow: hidden;
 }
@@ -2357,17 +2389,16 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 80% 0%, rgba(0, 240, 118, 0.12), transparent 70%);
+  background: radial-gradient(circle at 80% 0%, rgba(0, 240, 118, 0.1), transparent 70%);
   opacity: 0;
   transition: opacity 0.25s ease;
   pointer-events: none;
 }
 
 .surf-channel-item:hover {
-  background: linear-gradient(145deg, rgba(22, 38, 30, 0.92) 0%, rgba(12, 20, 16, 0.96) 100%);
-  border-color: rgba(0, 240, 118, 0.45);
-  transform: translateY(-5px) scale(1.025);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 240, 118, 0.22);
+  background: rgba(255, 255, 255, 0.075);
+  transform: translateY(-2px);
+  box-shadow: none;
 }
 
 .surf-channel-item:hover::before {
@@ -2376,9 +2407,8 @@
 
 /* Active Currently Watching Card */
 .surf-channel-item.active {
-  background: linear-gradient(145deg, rgba(0, 240, 118, 0.16) 0%, rgba(10, 18, 14, 0.95) 100%);
-  border-color: var(--accent-emerald);
-  box-shadow: 0 0 20px rgba(0, 240, 118, 0.28), 0 8px 24px rgba(0, 0, 0, 0.7);
+  background: rgba(0, 240, 118, 0.09);
+  box-shadow: inset 0 -2px 0 var(--accent-emerald, #00f076);
 }
 
 .surf-card-header {
@@ -2442,42 +2472,42 @@
 }
 
 .surf-ch-badge {
-  font-size: 0.54rem;
+  font-size: 0.56rem;
   color: var(--accent-emerald);
   font-weight: 800;
-  background: rgba(0, 240, 118, 0.14);
-  padding: 0.04rem 0.28rem;
-  border-radius: 3px;
-  border: 1px solid rgba(0, 240, 118, 0.25);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  border: none;
   line-height: 1.1;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .surf-watching-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.52rem;
+  font-size: 0.54rem;
   font-weight: 800;
   color: #00f076;
-  background: rgba(0, 240, 118, 0.2);
-  border: 1px solid rgba(0, 240, 118, 0.45);
-  padding: 0.06rem 0.3rem;
-  border-radius: 3px;
-  letter-spacing: 0.04em;
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  letter-spacing: 0.05em;
   flex-shrink: 0;
   line-height: 1.1;
 }
 
 .surf-live-tag {
-  font-size: 0.52rem;
+  font-size: 0.54rem;
   font-weight: 800;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0.06rem 0.28rem;
-  border-radius: 3px;
-  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  letter-spacing: 0.05em;
   flex-shrink: 0;
   line-height: 1.1;
 }
@@ -2485,10 +2515,10 @@
 .surf-card-whats-on {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.24rem;
   width: 100%;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding-top: 0.4rem;
+  border-top: none;
+  padding-top: 0.15rem;
 }
 
 .surf-channel-name {
@@ -2504,18 +2534,18 @@
 .surf-prog-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.36rem;
   min-width: 0;
 }
 
 .surf-now-tag {
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 800;
   color: var(--accent-emerald);
-  background: rgba(0, 240, 118, 0.15);
-  padding: 0.06rem 0.3rem;
-  border-radius: 3px;
-  letter-spacing: 0.04em;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  letter-spacing: 0.05em;
   flex-shrink: 0;
   line-height: 1.1;
 }
@@ -3800,89 +3830,188 @@ body.popout-mode .theater-modal-container {
 }
 
 /* ==========================================================================
-   CURRENTLY PLAYING CHANNEL LOGO IN BOTTOM SECTION & REMOTE FOCUS UX
+   CURRENTLY PLAYING CHANNEL LOGO IN BOTTOM SECTION (IVTV CLASSIC BASELINE)
+   Non-classic themes restyle this in css/theater-themes.css.
    ========================================================================== */
 
 .theater-playing-channel-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.85rem;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0.15rem 0.35rem 0.15rem 0;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.067);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 0.28rem 0.72rem 0.28rem 0.55rem;
   cursor: pointer;
   flex-shrink: 0;
   color: #ffffff;
   font-family: var(--font-sans);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  box-shadow: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 .theater-playing-channel-pill:hover {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(0, 255, 136, 0.42);
   transform: translateY(-1px);
-  opacity: 0.92;
 }
 
 .theater-playing-logo-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 58px;
-  min-width: 68px;
-  max-width: 170px;
+  height: 28px;
+  min-width: 44px;
+  max-width: 84px;
   flex-shrink: 0;
 }
 
 .theater-bottom-ch-logo-img {
-  max-height: 56px;
-  max-width: 164px;
+  max-height: 26px;
+  max-width: 80px;
   width: auto;
   height: auto;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.9));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
 }
 
 .theater-bottom-ch-logo-fallback {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: var(--accent-emerald, #00f076);
   letter-spacing: 0.02em;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
 }
 
 .theater-playing-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
   line-height: 1.2;
   text-align: left;
-  gap: 0.12rem;
+  gap: 0.36rem;
+}
+
+.theater-playing-dot-sep {
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .theater-playing-ch-num {
   font-size: 0.68rem;
   font-weight: 800;
   color: var(--accent-emerald, #00f076);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
 }
 
 .theater-playing-ch-name {
-  font-size: 0.92rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
-  max-width: 185px;
+  max-width: 165px;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* ==========================================================================
+   3 SWITCHABLE MINIMALIST QUICK SURF LAYOUTS: "strip" | "grid" | "list"
+   ========================================================================== */
+
+/* Layout 2: Multi-Column Minimalist Studio Grid */
+#theater-surf-drawer[data-surf-layout="grid"] .surf-nav-btn {
+  display: none !important;
+}
+
+#theater-surf-drawer[data-surf-layout="grid"] .surf-channel-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 0.6rem;
+  max-height: 44vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.45rem 1.25rem 0.9rem;
+  cursor: default;
+}
+
+#theater-surf-drawer[data-surf-layout="grid"] .surf-channel-item {
+  flex: initial;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Layout 3: Ultra-Slim Minimalist Broadcast List */
+#theater-surf-drawer[data-surf-layout="list"] .surf-nav-btn {
+  display: none !important;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-channel-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 0.15rem 1.1rem;
+  max-height: 44vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.35rem 1.25rem 0.85rem;
+  cursor: default;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-channel-item {
+  flex: initial;
+  min-width: 0;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.42rem 0.65rem;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-channel-item:hover {
+  background: rgba(255, 255, 255, 0.055);
+  transform: none;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-channel-item.active {
+  background: rgba(0, 240, 118, 0.08);
+  box-shadow: inset 3px 0 0 var(--accent-emerald, #00f076);
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-card-header {
+  width: auto;
+  min-height: 30px;
+  flex: 0 0 88px;
+  gap: 0.35rem;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-logo-badge {
+  max-width: 68px;
+  height: 28px;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-channel-logo {
+  max-height: 26px;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-meta-corner {
+  display: none;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-card-whats-on {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0;
+  gap: 0.18rem;
+}
+
+#theater-surf-drawer[data-surf-layout="list"] .surf-prog-footer {
+  display: none;
 }
 
 /* Enlarged Pill-Free Playing Now Channel Logo inside Quick Surf Header */
