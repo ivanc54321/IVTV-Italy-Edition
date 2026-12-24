@@ -29,6 +29,63 @@ if sys.stdout is None or sys.stderr is None:
 
 PORT = 5199
 
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ivtv_settings.json')
+_SETTINGS_LOCK = threading.Lock()
+_DOH_CACHE = {}
+
+def _load_settings():
+    with _SETTINGS_LOCK:
+        try:
+            if os.path.exists(SETTINGS_FILE):
+                with open(SETTINGS_FILE, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        return data
+        except Exception:
+            pass
+        return {}
+
+def _save_settings(data):
+    with _SETTINGS_LOCK:
+        try:
+            with open(SETTINGS_FILE, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=2)
+        except Exception as e:
+            print(f"[Settings] Save error: {e}")
+
+def get_italy_mode():
+    return bool(_load_settings().get('italy_mode', True))
+
+def set_italy_mode(enabled):
+    data = _load_settings()
+    data['italy_mode'] = bool(enabled)
+    _save_settings(data)
+    return data['italy_mode']
+
+def _resolve_doh(hostname):
+    if not hostname:
+        return None
+    cached = _DOH_CACHE.get(hostname)
+    if cached and (time.time() - cached[1]) < 300:
+        return cached[0]
+    doh_urls = [
+        f"https://1.1.1.1/dns-query?name={urllib.parse.quote(hostname)}&type=A",
+        f"https://dns.google/resolve?name={urllib.parse.quote(hostname)}&type=A",
+    ]
+    for doh_url in doh_urls:
+        try:
+            req = urllib.request.Request(doh_url, headers={'Accept': 'application/dns-json'})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                payload = json.loads(resp.read().decode('utf-8', errors='ignore'))
+                for ans in payload.get('Answer', []):
+                    if ans.get('type') == 1 and ans.get('data'):
+                        ip = ans['data'].strip()
+                        _DOH_CACHE[hostname] = (ip, time.time())
+                        return ip
+        except Exception:
+            continue
+    return None
+
 CHANNEL_SLUGS = {
     "sky-sports-f1-uk": "SkySportsF1",
     "sky-sports-premier-league-uk": "skysportspremierleague",
@@ -500,56 +557,57 @@ US_CHANNEL_STREAMS = {
     "hbo": {
         "url": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-usa": {
         "url": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-family": {
         "url": "http://23.237.104.106:8080/USA_SHOWTIME_FAMILY/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-family-usa": {
         "url": "http://23.237.104.106:8080/USA_SHOWTIME_FAMILY/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-hits": {
         "url": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-hits-usa": {
         "url": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-signature": {
         "url": "http://23.237.104.106:8080/USA_5STARMAX/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "hbo-signature-usa": {
         "url": "http://23.237.104.106:8080/USA_5STARMAX/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_STARZ_WEST/index.m3u8",
-        "fallback": "https://www.hbo.com/"
+        "fallback": ""
     },
     "cinemax": {
         "url": "http://23.237.104.106:8080/USA_CINEMAX_WEST/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.cinemax.com/"
+        "fallback": ""
     },
     "cinemax-usa": {
         "url": "http://23.237.104.106:8080/USA_CINEMAX_WEST/index.m3u8",
         "backupUrl": "http://23.237.104.106:8080/USA_MOREMAX/index.m3u8",
-        "fallback": "https://www.cinemax.com/"
+        "fallback": ""
     }
 }
 
-def get_clean_stream(channel_id, force_refresh=False, use_backup=False):
+def get_clean_stream(channel_id, force_refresh=False, use_backup=False, italy_mode=None):
+    italy = get_italy_mode() if italy_mode is None else bool(italy_mode)
     # Check Plex Live TV & Custom M3U channels first
     if channel_id and (channel_id.startswith("plex-") or channel_id.startswith("m3u-")):
         try:
@@ -581,8 +639,9 @@ def get_clean_stream(channel_id, force_refresh=False, use_backup=False):
         fallback_embed = info.get('fallback', '')
 
         chosen_url = backup_url if (use_backup and backup_url) else primary_url
-        proxied_primary = f"/api/proxy/hls?url={urllib.parse.quote(primary_url, safe='')}" if primary_url else ""
-        proxied_backup = f"/api/proxy/hls?url={urllib.parse.quote(backup_url, safe='')}" if backup_url else ""
+        italy_suffix = "&italy=1" if italy else ""
+        proxied_primary = f"/api/proxy/hls?url={urllib.parse.quote(primary_url, safe='')}{italy_suffix}" if primary_url else ""
+        proxied_backup = f"/api/proxy/hls?url={urllib.parse.quote(backup_url, safe='')}{italy_suffix}" if backup_url else ""
         chosen_proxied = proxied_backup if (use_backup and backup_url) else proxied_primary
 
         return {
@@ -592,6 +651,7 @@ def get_clean_stream(channel_id, force_refresh=False, use_backup=False):
             "backupStreamUrl": proxied_backup,
             "directStreamUrl": chosen_url,
             "fallbackEmbedUrl": fallback_embed,
+            "directOnly": not bool(fallback_embed),
             "channelSlug": channel_id,
             "currentToken": "",
             "channelId": channel_id
@@ -1396,7 +1456,7 @@ def get_epg_data(channel_id=None, force_refresh=False):
 _URL_SHORTENER_MAP = {}
 _URL_LOCK = threading.Lock()
 
-def _make_proxy_link(full_u, ref=None):
+def _make_proxy_link(full_u, ref=None, italy=False):
     if len(full_u) > 180:
         h = 'u_' + hashlib.md5(full_u.encode('utf-8')).hexdigest()[:16]
         with _URL_LOCK:
@@ -1409,6 +1469,8 @@ def _make_proxy_link(full_u, ref=None):
         link = f"/api/proxy/hls?url={urllib.parse.quote(full_u, safe='')}"
     if ref:
         link += f"&ref={urllib.parse.quote(ref, safe='')}"
+    if italy:
+        link += "&italy=1"
     return link
 
 import subprocess
@@ -1458,7 +1520,8 @@ def transcode_ts_ac3_to_aac(raw_ts_bytes):
         print(f"[Transcode Audio] AC-3 to AAC notice: {e}")
     return raw_ts_bytes
 
-def proxy_hls_stream(handler, target_url, referer_override=None):
+def proxy_hls_stream(handler, target_url, referer_override=None, italy_mode=None):
+    italy = get_italy_mode() if italy_mode is None else bool(italy_mode)
     if not target_url:
         handler.send_response(400)
         handler.send_header('Content-Type', 'text/plain')
@@ -1492,6 +1555,8 @@ def proxy_hls_stream(handler, target_url, referer_override=None):
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': '*/*'
     }
+    if italy:
+        headers['Accept-Language'] = 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7'
     if 'plex.tv' in target_url:
         try:
             import plex_provider
@@ -1539,6 +1604,22 @@ def proxy_hls_stream(handler, target_url, referer_override=None):
                 pass
             return
         except Exception as e:
+            if italy and attempt == 0:
+                try:
+                    parsed_u = urllib.parse.urlparse(target_url)
+                    if parsed_u.hostname and not re.match(r'^\d+\.\d+\.\d+\.\d+$', parsed_u.hostname):
+                        doh_ip = _resolve_doh(parsed_u.hostname)
+                        if doh_ip:
+                            netloc = f"{doh_ip}:{parsed_u.port}" if parsed_u.port else doh_ip
+                            doh_target = urllib.parse.urlunparse(parsed_u._replace(netloc=netloc))
+                            doh_headers = dict(headers)
+                            doh_headers['Host'] = parsed_u.netloc
+                            req = urllib.request.Request(doh_target, headers=doh_headers)
+                            upstream = urllib.request.urlopen(req, timeout=10)
+                            break
+                except Exception:
+                    pass
+                continue
             try:
                 handler.send_response(502)
                 handler.send_header('Content-Type', 'application/json')
@@ -1591,7 +1672,7 @@ def proxy_hls_stream(handler, target_url, referer_override=None):
                                 else:
                                     sep = '&' if '?' in full_uri else '?'
                                     full_uri += f"{sep}token={active_slug_token}"
-                            proxy_uri = _make_proxy_link(full_uri, referer_override)
+                            proxy_uri = _make_proxy_link(full_uri, referer_override, italy=italy)
                             return f'URI="{proxy_uri}"'
                         line = re.sub(r'URI="([^"]+)"', replace_uri, line)
                     rewritten.append(line)
@@ -1603,7 +1684,7 @@ def proxy_hls_stream(handler, target_url, referer_override=None):
                         else:
                             sep = '&' if '?' in full_line_url else '?'
                             full_line_url += f"{sep}token={active_slug_token}"
-                    proxy_line = _make_proxy_link(full_line_url, referer_override)
+                    proxy_line = _make_proxy_link(full_line_url, referer_override, italy=italy)
                     rewritten.append(proxy_line)
             
             body = ('\n'.join(rewritten)).encode('utf-8')
@@ -2112,7 +2193,9 @@ class IVTVRequestHandler(http.server.SimpleHTTPRequestHandler):
             params = urllib.parse.parse_qs(parsed.query)
             target_url = params.get('url', [''])[0]
             referer = params.get('ref', [None])[0]
-            proxy_hls_stream(self, target_url, referer)
+            italy_param = params.get('italy', [None])[0]
+            italy_flag = (italy_param in ['1', 'true', 'yes']) if italy_param is not None else None
+            proxy_hls_stream(self, target_url, referer, italy_mode=italy_flag)
             return
 
         # Clean Webview Proxy Embed: /api/proxy/embed?url=...
@@ -2122,14 +2205,21 @@ class IVTVRequestHandler(http.server.SimpleHTTPRequestHandler):
             proxy_embed(self, target_url)
             return
 
+        # Italy Mode Setting Endpoint: GET /api/settings/italy-mode
+        if parsed.path == '/api/settings/italy-mode':
+            self.send_json({"success": True, "enabled": get_italy_mode()})
+            return
+
         # API Stream Endpoint: /api/stream?channel=sky-sports-premier-league-uk
         if parsed.path == '/api/stream':
             params = urllib.parse.parse_qs(parsed.query)
             channel_id = params.get('channel', [''])[0]
             force = params.get('refresh', ['0'])[0] in ['1', 'true', 'yes'] or params.get('force', ['0'])[0] in ['1', 'true', 'yes']
             use_backup = params.get('backup', ['0'])[0] in ['1', 'true', 'yes'] or params.get('source', [''])[0] in ['backup', 'secondary']
+            italy_param = params.get('italy', [None])[0]
+            italy_flag = (italy_param in ['1', 'true', 'yes']) if italy_param is not None else None
             
-            result = get_clean_stream(channel_id, force_refresh=force, use_backup=use_backup)
+            result = get_clean_stream(channel_id, force_refresh=force, use_backup=use_backup, italy_mode=italy_flag)
             
             self.send_json(result)
             return
@@ -2932,6 +3022,16 @@ class IVTVRequestHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         
+        # Italy Mode Setting Endpoint: POST /api/settings/italy-mode
+        if parsed.path == '/api/settings/italy-mode':
+            try:
+                data = self.read_json_body()
+                enabled = set_italy_mode(bool(data.get('enabled', False)))
+                self.send_json({"success": True, "enabled": enabled})
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
         # API Token Refresh Endpoint
         if parsed.path == '/api/refresh_token':
             try:

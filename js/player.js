@@ -40,6 +40,11 @@ class PlayerController {
 
     this.engineMode = 'direct'; // 'direct' | 'mirror' | 'youtube'
     this.fallbackEmbedUrl = '';
+    this.streamCache = new Map();
+    this.streamFetchController = null;
+    this.streamRequestSeq = 0;
+    this._onRenderSuccessBound = null;
+    this.italyMode = localStorage.getItem('ivtv_italy_mode') !== 'false';
     this.aspectRatioMode = localStorage.getItem('ivtv_player_aspect') || 'stretch'; // Default 'stretch' ('stretch' | 'fit' | 'fill')
     this.theaterTheme = localStorage.getItem('ivtv_theater_theme') || 'hulu'; // 'hulu' | 'apple' | 'classic'
     this.surfQuery = '';
@@ -253,6 +258,18 @@ class PlayerController {
     if (this.engineBtn) {
       this.engineBtn.addEventListener('click', () => this.toggleEngine());
     }
+
+    // Italy Mode Toggle Buttons (Theater More Menu + Main Burger Menu)
+    const theaterItalyBtn = document.getElementById('theater-italy-mode-btn');
+    if (theaterItalyBtn) {
+      theaterItalyBtn.addEventListener('click', () => this.setItalyMode(!this.italyMode));
+    }
+    const burgerItalyBtn = document.getElementById('burger-italy-mode-btn');
+    if (burgerItalyBtn) {
+      burgerItalyBtn.addEventListener('click', () => this.setItalyMode(!this.italyMode));
+    }
+    this.updateItalyModeUI();
+    this.syncItalyModeFromServer();
 
     // Error Overlay Buttons
     const errSwitchBtn = document.getElementById('theater-error-switch-btn');
@@ -3996,12 +4013,159 @@ class PlayerController {
     }
   }
 
+  isHomepageFallbackUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed) return false;
+    try {
+      const parsed = new URL(trimmed, window.location.origin);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const path = (parsed.pathname || '/').replace(/\/+$/, '') || '/';
+      const homepageDomains = new Set([
+        'hbo.com', 'cinemax.com', 'nationalgeographic.com', 'amc.com',
+        'aetv.com', 'ahctv.com', 'antennatv.tv', 'axs.tv', 'bbcamerica.com',
+        'cc.com', 'discovery.com', 'eonline.com', 'foodnetwork.com',
+        'freeform.com', 'fxnetworks.com', 'hallmarkchannel.com', 'hgtv.com',
+        'history.com', 'ifc.com', 'investigationdiscovery.com', 'mylifetime.com',
+        'msnbc.com', 'mtv.com', 'paramountnetwork.com', 'pbs.org',
+        'sciencechannel.com', 'syfy.com', 'tbs.com', 'tlc.com',
+        'tntdrama.com', 'travelchannel.com', 'trutv.com', 'usanetwork.com',
+        'vh1.com', 'wetv.com', 'cnn.com'
+      ]);
+      if (homepageDomains.has(host) && (path === '/' || path === '')) {
+        return true;
+      }
+      if (host === 'hbo.com' || host.endsWith('.hbo.com') || host === 'cinemax.com') {
+        return true;
+      }
+    } catch (e) { }
+    return false;
+  }
+
+  isDirectOnlyChannel(ch) {
+    if (!ch) return false;
+    if (ch.directOnly) return true;
+    const id = (ch.id || ch.slug || '').toLowerCase();
+    if (id.startsWith('hbo') || id.startsWith('cinemax')) return true;
+    return false;
+  }
+
+  updateItalyModeUI() {
+    const isOn = Boolean(this.italyMode);
+    const theaterBtn = document.getElementById('theater-italy-mode-btn');
+    const theaterLabel = document.getElementById('theater-italy-mode-label');
+    if (theaterBtn) {
+      theaterBtn.classList.toggle('active', isOn);
+      theaterBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    }
+    if (theaterLabel) {
+      theaterLabel.textContent = isOn ? 'ON' : 'OFF';
+    }
+
+    const burgerBtn = document.getElementById('burger-italy-mode-btn');
+    const burgerBadge = document.getElementById('burger-italy-mode-badge');
+    if (burgerBtn) {
+      burgerBtn.classList.toggle('active', isOn);
+      burgerBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    }
+    if (burgerBadge) {
+      burgerBadge.textContent = isOn ? 'ON' : 'OFF';
+      burgerBadge.style.color = isOn ? 'var(--accent-neon, #00ff88)' : 'var(--text-muted, #94a3b8)';
+    }
+  }
+
+  async syncItalyModeFromServer() {
+    try {
+      const res = await fetch('/api/settings/italy-mode');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data.enabled === 'boolean') {
+        this.italyMode = data.enabled;
+        localStorage.setItem('ivtv_italy_mode', String(this.italyMode));
+        this.updateItalyModeUI();
+      }
+    } catch (e) { }
+  }
+
+  async setItalyMode(enabled, { syncServer = true, reload = true } = {}) {
+    const next = Boolean(enabled);
+    this.italyMode = next;
+    localStorage.setItem('ivtv_italy_mode', String(next));
+    this.updateItalyModeUI();
+    if (this.streamCache) {
+      this.streamCache.clear();
+    }
+
+    if (syncServer) {
+      try {
+        await fetch('/api/settings/italy-mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: next })
+        });
+      } catch (e) { }
+    }
+
+    window.showToast(
+      next ? '🇮🇹 Italy Mode ON — Streams optimized for Italy' : 'Italy Mode OFF',
+      next ? 'success' : 'info'
+    );
+
+    if (reload && this.isOpen && this.currentChannel && !this.isPlayingHydraHD && !this.isPlayingYouTube) {
+      this.playChannel(this.currentChannel.id);
+    }
+  }
+
+  showDirectOnlyErrorOverlay(message = 'Direct HD stream is temporarily unavailable or buffering.') {
+    if (this.loader) this.loader.classList.add('hidden');
+    if (this.watchdogTimer) {
+      clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
+    const title = document.getElementById('theater-error-title');
+    const desc = document.getElementById('theater-error-desc');
+    const switchBtn = document.getElementById('theater-error-switch-btn');
+    const extBtn = document.getElementById('theater-error-external-btn');
+    const guideBtn = document.getElementById('theater-error-guide-btn');
+    const retryBtn = document.getElementById('theater-error-retry-btn');
+
+    if (title) title.textContent = `${this.currentChannel?.name || 'Direct HD'} Stream Unavailable`;
+    if (desc) desc.textContent = message;
+    if (switchBtn) switchBtn.style.display = 'none';
+    if (extBtn) extBtn.style.display = 'none';
+    if (guideBtn) {
+      guideBtn.style.display = 'inline-block';
+      guideBtn.textContent = 'Next Channel →';
+      guideBtn.onclick = () => {
+        if (this.errorOverlay) this.errorOverlay.classList.add('hidden');
+        this.zapChannel(1);
+      };
+    }
+    if (retryBtn) {
+      retryBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> <span>Retry Direct HD</span>`;
+      retryBtn.onclick = () => {
+        if (this.errorOverlay) this.errorOverlay.classList.add('hidden');
+        this.reloadStream();
+      };
+    }
+    if (this.errorOverlay) {
+      this.errorOverlay.classList.remove('hidden');
+    }
+  }
+
   async playChannel(channelId) {
     this.resetErrorOverlayUI();
     if (!navigator.onLine) {
       this.showOfflineOverlay();
       return;
     }
+
+    const reqSeq = ++this.streamRequestSeq;
+    if (this.streamFetchController) {
+      try { this.streamFetchController.abort(); } catch (e) { }
+      this.streamFetchController = null;
+    }
+
     if (this.loader) {
       this.loader.classList.remove('hidden');
     }
@@ -4019,10 +4183,22 @@ class PlayerController {
       window.ivtvStorage.trackChannelView(channelId);
     }
 
-    // Destroy existing Hls instance
+    // Destroy existing Hls instance and detach previous video listeners/source immediately
     if (this.hls) {
       this.hls.destroy();
       this.hls = null;
+    }
+    if (this.video) {
+      if (this._onRenderSuccessBound) {
+        this.video.removeEventListener('timeupdate', this._onRenderSuccessBound);
+        this.video.removeEventListener('playing', this._onRenderSuccessBound);
+        this._onRenderSuccessBound = null;
+      }
+      try {
+        this.video.pause();
+        this.video.removeAttribute('src');
+        this.video.load();
+      } catch (e) { }
     }
     if (this.refreshTimer) {
       clearTimeout(this.refreshTimer);
@@ -4033,14 +4209,18 @@ class PlayerController {
       this.watchdogTimer = null;
     }
 
+    const chObj = (window.IVTV_DATA && window.IVTV_DATA.channels.find(c => c.id === channelId)) || this.currentChannel;
+    if (this.isDirectOnlyChannel(chObj)) {
+      this.engineMode = 'direct';
+    }
 
-    // If user explicitly chose Mirror Player engine
+    // If user explicitly chose Mirror Player engine (on non-Direct-only channels)
     if (this.engineMode === 'mirror') {
       this.loadEmbedMirror(channelId);
       return;
     }
 
-    // Reset US backup failover state
+    // Reset backup failover state
     this.hasTriedBackup = false;
     this.backupStreamUrl = '';
 
@@ -4056,23 +4236,24 @@ class PlayerController {
     }
     if (this.video) {
       this.video.style.display = 'block';
-      this.video.currentTime = 0;
     }
 
-    // Set 6.5-second Black Screen Watchdog: If no video frames arrive or stream is stalled, auto-switch to backup or mirror
+    // Fast-failover watchdog: 3.5s for US / HBO / Direct-only channels, 6.5s otherwise
+    const isFastFailoverChannel = (chObj && chObj.category === 'US TV') || this.isDirectOnlyChannel(chObj);
+    const watchdogMs = isFastFailoverChannel ? 3500 : 6500;
     this.watchdogTimer = setTimeout(() => {
+      if (reqSeq !== this.streamRequestSeq) return;
       if (this.isOpen && this.engineMode === 'direct') {
         const isActuallyRendering = this.video && !this.video.paused && this.video.videoWidth > 0 && this.video.currentTime > 0.1;
         if (!isActuallyRendering) {
-          console.warn('[IVTV Player] Black screen / stalled stream detected by 6.5s watchdog.');
+          console.warn(`[IVTV Player] Black screen / stalled stream detected by ${watchdogMs}ms watchdog.`);
           const ch = this.currentChannel;
-          const isUs = ch && ch.category === 'US TV';
 
-          // For US channels, attempt backup server stream first
-          if (isUs && this.backupStreamUrl && !this.hasTriedBackup && this.hls) {
-            console.log('[IVTV Player] Watchdog: Trying US Backup Server stream first...');
+          // Attempt backup server stream first whenever available
+          if (this.backupStreamUrl && !this.hasTriedBackup && this.hls) {
+            console.log('[IVTV Player] Watchdog: Trying Backup Server stream first...');
             this.hasTriedBackup = true;
-            window.showToast('Switching to US Backup Server ⚡', 'info');
+            window.showToast('Switching to Backup Direct HD ⚡', 'info');
             const resolvedBackup = (typeof this.backupStreamUrl === 'string' && this.backupStreamUrl.startsWith('/'))
               ? (window.location.origin + this.backupStreamUrl)
               : this.backupStreamUrl;
@@ -4081,8 +4262,13 @@ class PlayerController {
             return;
           }
 
+          if (this.isDirectOnlyChannel(ch)) {
+            this.showDirectOnlyErrorOverlay('Direct HD stream did not start in time. You can retry or switch to the next channel.');
+            return;
+          }
+
           const fallback = this.fallbackEmbedUrl || (ch && ch.iframeUrl);
-          if (!fallback) {
+          if (!fallback || this.isHomepageFallbackUrl(fallback)) {
             console.log('[IVTV Player] Watchdog: No mirror iframe for this channel; nudging HLS buffer.');
             if (this.hls) {
               try { this.hls.startLoad(); } catch (e) {}
@@ -4097,12 +4283,28 @@ class PlayerController {
           this.loadEmbedMirror(channelId, fallback);
         }
       }
-    }, 6500);
+    }, watchdogMs);
 
     try {
-      // Query clean stream URL from local server API
-      const res = await fetch(`/api/stream?channel=${channelId}`);
-      const data = await res.json();
+      const cacheKey = `${channelId}|${this.italyMode ? 'it' : 'std'}`;
+      const cachedEntry = this.streamCache.get(cacheKey);
+      let data = null;
+
+      if (cachedEntry && (Date.now() - cachedEntry.ts) < 300000) {
+        data = cachedEntry.data;
+      } else {
+        this.streamFetchController = new AbortController();
+        const italyParam = this.italyMode ? '&italy=1' : '';
+        const res = await fetch(`/api/stream?channel=${encodeURIComponent(channelId)}${italyParam}`, {
+          signal: this.streamFetchController.signal
+        });
+        data = await res.json();
+        if (data && data.success && (data.type === 'hls' || data.type === 'hls-proxy')) {
+          this.streamCache.set(cacheKey, { data, ts: Date.now() });
+        }
+      }
+
+      if (reqSeq !== this.streamRequestSeq) return;
 
       if (data && data.success && data.type === 'youtube' && data.streamUrl) {
         this.setEngineUI('youtube', 'YouTube HD');
@@ -4163,8 +4365,15 @@ class PlayerController {
         throw new Error((data && data.error) || 'Stream lookup failed');
       }
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      if (reqSeq !== this.streamRequestSeq) return;
       if (!navigator.onLine) {
         this.showOfflineOverlay();
+        return;
+      }
+      if (this.isDirectOnlyChannel(this.currentChannel)) {
+        console.warn('[IVTV Player] Direct-only API lookup error:', err);
+        this.showDirectOnlyErrorOverlay('Could not reach the Direct HD stream. Please retry or switch channels.');
         return;
       }
       console.warn('[IVTV Player] API lookup error, falling back to mirror:', err);
@@ -4179,59 +4388,67 @@ class PlayerController {
       ? (window.location.origin + streamUrl)
       : streamUrl;
 
-    const isUsChannel = this.currentChannel?.category === 'US TV';
+    const isUsChannel = this.currentChannel?.category === 'US TV' || this.isDirectOnlyChannel(this.currentChannel);
     const isAndroidApk = Boolean(window.AndroidYouTubeAuth);
 
     if (window.Hls && Hls.isSupported()) {
-      // Tuned buffer settings for smooth US channel playback across CDN connections
+      // Fast-start HLS tuning for snappy channel switching + smooth playback
       const hlsConfig = isUsChannel ? {
         enableWorker: !isAndroidApk,
         lowLatencyMode: false,
-        backBufferLength: 30, // Prune segments >30s behind playhead to keep RAM optimal
-        maxBufferLength: 30,  // Deep 30s forward buffer eliminates buffering & stuttering
-        maxMaxBufferLength: 60,
-        maxBufferSize: 60 * 1000 * 1000, // 60MB SourceBuffer limit
-        liveSyncDurationCount: 3,
-        liveMaxLatencyDurationCount: 8,
+        startLevel: -1,
+        abrEwmaDefaultEstimate: 5000000,
+        startFragPrefetch: true,
+        testBandwidth: false,
+        backBufferLength: 20,
+        maxBufferLength: 15,
+        maxMaxBufferLength: 45,
+        maxBufferSize: 50 * 1000 * 1000,
+        liveSyncDurationCount: 2,
+        liveMaxLatencyDurationCount: 6,
         liveDurationInfinity: true,
         maxBufferHole: 0.8,
         highBufferWatchdogPeriod: 2,
         nudgeOffset: 0.3,
         nudgeMaxRetry: 10,
         enableSoftwareAES: true,
-        manifestLoadingTimeOut: 12000,
-        manifestLoadingMaxRetry: 5,
-        manifestLoadingRetryDelay: 1000,
-        levelLoadingTimeOut: 12000,
-        levelLoadingMaxRetry: 5,
-        levelLoadingRetryDelay: 1000,
-        fragLoadingTimeOut: 20000,
-        fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 1000
+        manifestLoadingTimeOut: 6000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 400,
+        levelLoadingTimeOut: 6000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 400,
+        fragLoadingTimeOut: 10000,
+        fragLoadingMaxRetry: 5,
+        fragLoadingRetryDelay: 500
       } : {
         enableWorker: true,
         lowLatencyMode: false,
-        backBufferLength: 30,
-        maxBufferLength: 20,
+        startLevel: -1,
+        abrEwmaDefaultEstimate: 5000000,
+        startFragPrefetch: true,
+        testBandwidth: false,
+        backBufferLength: 20,
+        maxBufferLength: 15,
         maxMaxBufferLength: 30,
         maxBufferSize: 30 * 1000 * 1000,
-        liveSyncDurationCount: 3,
-        liveMaxLatencyDurationCount: 10,
+        liveSyncDurationCount: 2,
+        liveMaxLatencyDurationCount: 8,
         liveDurationInfinity: true,
         maxBufferHole: 0.5,
         highBufferWatchdogPeriod: 2,
         nudgeOffset: 0.2,
         nudgeMaxRetry: 8,
         enableSoftwareAES: true,
-        manifestLoadingTimeOut: 10000,
-        manifestLoadingMaxRetry: 5,
-        manifestLoadingRetryDelay: 1000,
-        levelLoadingTimeOut: 10000,
-        levelLoadingMaxRetry: 5,
-        levelLoadingRetryDelay: 1000,
-        fragLoadingTimeOut: 15000,
-        fragLoadingMaxRetry: 5,
-        fragLoadingRetryDelay: 1000
+        manifestLoadingTimeOut: 6000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 400,
+        levelLoadingTimeOut: 6000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 400,
+        fragLoadingTimeOut: 10000,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 500
       };
 
       hlsConfig.enableWorker = !isAndroidApk;
@@ -4267,8 +4484,9 @@ class PlayerController {
         }
       };
 
-      this.video.addEventListener('timeupdate', onRenderSuccess, { passive: true });
-      this.video.addEventListener('playing', onRenderSuccess, { passive: true });
+      this._onRenderSuccessBound = onRenderSuccess;
+      this.video.addEventListener('timeupdate', this._onRenderSuccessBound, { passive: true });
+      this.video.addEventListener('playing', this._onRenderSuccessBound, { passive: true });
 
       const startPlayback = () => {
         if (!this.video) return;
@@ -4337,11 +4555,11 @@ class PlayerController {
             [403, 404, 410].includes(data.response.code));
 
         if (isForbiddenStream) {
-          // If this is a US channel and backup stream is available, auto-failover to backup first
-          if (isUsChannel && backupStreamUrl && !this.hasTriedBackup) {
-            console.warn('[IVTV Player] Primary US Stream returned HTTP error, auto-failing over to Backup Server.');
+          // If backup stream is available, auto-failover to backup first
+          if (backupStreamUrl && !this.hasTriedBackup) {
+            console.warn('[IVTV Player] Primary Stream returned HTTP error, auto-failing over to Backup Server.');
             this.hasTriedBackup = true;
-            window.showToast?.('Primary busy, switching to US Backup Server ⚡', 'info');
+            window.showToast?.('Primary busy, switching to Backup Direct HD ⚡', 'info');
             const resolvedBackup = (typeof backupStreamUrl === 'string' && backupStreamUrl.startsWith('/'))
               ? (window.location.origin + backupStreamUrl)
               : backupStreamUrl;
@@ -4350,10 +4568,15 @@ class PlayerController {
             return;
           }
 
-          console.warn('[IVTV Player] Upstream HLS media rejected or expired, switching to Mirror Player.');
           const ch = this.currentChannel;
+          if (this.isDirectOnlyChannel(ch)) {
+            this.showDirectOnlyErrorOverlay('Direct HD stream returned an upstream error. Please retry or try the next channel.');
+            return;
+          }
+
+          console.warn('[IVTV Player] Upstream HLS media rejected or expired, switching to Mirror Player.');
           const fallback = fallbackEmbedUrl || (ch && ch.iframeUrl);
-          if (fallback) {
+          if (fallback && !this.isHomepageFallbackUrl(fallback)) {
             this.loadEmbedMirror(this.currentChannel?.id, fallback);
             return;
           }
@@ -4510,6 +4733,24 @@ class PlayerController {
 
   loadEmbedMirror(channelId, customUrl) {
     const ch = (window.IVTV_DATA && window.IVTV_DATA.channels.find(c => c.id === channelId)) || this.currentChannel;
+    const candidateUrl = customUrl || this.fallbackEmbedUrl || (ch && ch.iframeUrl) || '';
+
+    if (this.isDirectOnlyChannel(ch) || !candidateUrl || this.isHomepageFallbackUrl(candidateUrl)) {
+      this.engineMode = 'direct';
+      this.setEngineUI('direct', 'Direct HD');
+      if (this.backupStreamUrl && !this.hasTriedBackup && this.hls) {
+        this.hasTriedBackup = true;
+        window.showToast?.('Switching to Backup Direct HD ⚡', 'info');
+        const resolvedBackup = (typeof this.backupStreamUrl === 'string' && this.backupStreamUrl.startsWith('/'))
+          ? (window.location.origin + this.backupStreamUrl)
+          : this.backupStreamUrl;
+        this.hls.loadSource(resolvedBackup);
+        this.hls.startLoad();
+        return;
+      }
+      this.showDirectOnlyErrorOverlay('This channel is locked to Direct HD (no Mirror Player available).');
+      return;
+    }
 
     this.engineMode = 'mirror';
     this.setEngineUI('mirror', 'Mirror Player');
@@ -4573,11 +4814,22 @@ class PlayerController {
 
   switchToEmbedMirror() {
     if (!this.currentChannel) return;
+    if (this.isDirectOnlyChannel(this.currentChannel)) {
+      window.showToast?.(`${this.currentChannel.name} runs in Direct HD only`, 'info');
+      return;
+    }
     this.loadEmbedMirror(this.currentChannel.id);
   }
 
   toggleEngine() {
     if (!this.currentChannel) return;
+
+    if (this.isDirectOnlyChannel(this.currentChannel)) {
+      this.engineMode = 'direct';
+      this.setEngineUI('direct', 'Direct HD');
+      window.showToast?.(`${this.currentChannel.name} is locked to Direct HD ⚡`, 'info');
+      return;
+    }
 
     if (this.engineMode === 'direct') {
       this.loadEmbedMirror(this.currentChannel.id);
@@ -5061,6 +5313,10 @@ class PlayerController {
 
   reloadStream() {
     if (!this.currentChannel) return;
+    if (this.streamCache) {
+      this.streamCache.delete(`${this.currentChannel.id}|std`);
+      this.streamCache.delete(`${this.currentChannel.id}|it`);
+    }
     this.playChannel(this.currentChannel.id);
     window.showToast(`Reloading ${this.currentChannel.name}...`, 'info');
   }

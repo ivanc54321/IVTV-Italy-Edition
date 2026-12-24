@@ -35,6 +35,7 @@ scratch/
 # Local auth, state, caches & profiles
 youtube_auth.json
 ivtv_app_state.json
+ivtv_settings.json
 .standalone_app_profile/
 thumb_cache/
 

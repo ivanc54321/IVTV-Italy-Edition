@@ -1240,7 +1240,8 @@ const IVTV_DATA = {
       name: "HBO",
       chNumber: 325,
       category: "Cinema",
-      iframeUrl: "https://www.hbo.com/",
+      iframeUrl: "",
+      directOnly: true,
       views: "1.25M",
       viewsNum: 1250000,
       rating: 4.9,
@@ -1251,15 +1252,16 @@ const IVTV_DATA = {
       gradient: "linear-gradient(135deg, #1e1b4b, #000000)",
       logo: "assets/logos/hbo.png",
       logoUrl: "assets/logos/hbo.png",
-      sourcePage: "https://www.hbo.com/",
-      playerPage: "https://www.hbo.com/"
+      sourcePage: "",
+      playerPage: ""
     },
     {
       id: "hbo-family",
       name: "HBO Family",
       chNumber: 331,
       category: "Cinema",
-      iframeUrl: "https://www.hbo.com/",
+      iframeUrl: "",
+      directOnly: true,
       views: "890K",
       viewsNum: 890000,
       rating: 4.8,
@@ -1270,15 +1272,16 @@ const IVTV_DATA = {
       gradient: "linear-gradient(135deg, #0284c7, #0369a1)",
       logo: "assets/logos/hbo-family.png",
       logoUrl: "assets/logos/hbo-family.png",
-      sourcePage: "https://www.hbo.com/",
-      playerPage: "https://www.hbo.com/"
+      sourcePage: "",
+      playerPage: ""
     },
     {
       id: "hbo-hits",
       name: "HBO Hits",
       chNumber: 332,
       category: "Cinema",
-      iframeUrl: "https://www.hbo.com/",
+      iframeUrl: "",
+      directOnly: true,
       views: "980K",
       viewsNum: 980000,
       rating: 4.9,
@@ -1289,15 +1292,16 @@ const IVTV_DATA = {
       gradient: "linear-gradient(135deg, #b91c1c, #450a0a)",
       logo: "assets/logos/hbo-hits.png",
       logoUrl: "assets/logos/hbo-hits.png",
-      sourcePage: "https://www.hbo.com/",
-      playerPage: "https://www.hbo.com/"
+      sourcePage: "",
+      playerPage: ""
     },
     {
       id: "hbo-signature",
       name: "HBO Signature",
       chNumber: 333,
       category: "Cinema",
-      iframeUrl: "https://www.hbo.com/",
+      iframeUrl: "",
+      directOnly: true,
       views: "760K",
       viewsNum: 760000,
       rating: 4.9,
@@ -1308,15 +1312,16 @@ const IVTV_DATA = {
       gradient: "linear-gradient(135deg, #7c3aed, #2e1065)",
       logo: "assets/logos/hbo-signature.png",
       logoUrl: "assets/logos/hbo-signature.png",
-      sourcePage: "https://www.hbo.com/",
-      playerPage: "https://www.hbo.com/"
+      sourcePage: "",
+      playerPage: ""
     },
     {
       id: "cinemax",
       name: "Cinemax",
       chNumber: 334,
       category: "Cinema",
-      iframeUrl: "https://www.cinemax.com/",
+      iframeUrl: "",
+      directOnly: true,
       views: "810K",
       viewsNum: 810000,
       rating: 4.8,
@@ -1327,8 +1332,8 @@ const IVTV_DATA = {
       gradient: "linear-gradient(135deg, #ea580c, #431407)",
       logo: "assets/logos/cinemax.png",
       logoUrl: "assets/logos/cinemax.png",
-      sourcePage: "https://www.cinemax.com/",
-      playerPage: "https://www.cinemax.com/"
+      sourcePage: "",
+      playerPage: ""
     },
     {
       id: "mgm",
