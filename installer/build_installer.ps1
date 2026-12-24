@@ -15,7 +15,7 @@ $FFmpegArchiveName = "ffmpeg-master-latest-win64-lgpl-shared.zip"
 $FFmpegArchiveUrl = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/$FFmpegArchiveName"
 $FFmpegArchivePath = Join-Path $CacheDir $FFmpegArchiveName
 # Keep the LGPL runtime pinned; refresh the checksum and notice together when upgrading it.
-$FFmpegArchiveSha256 = "669c1b41ae1c602aebdc74b314255f9a2bc8f06d43b6c1ac9743f3b567e0970e"
+$FFmpegArchiveSha256 = "f6b6e5f8eb45baef9a8c1f0c58b5e18082e0d80b1cfd624b24f50e917a270430"
 $FFmpegExtractDir = Join-Path $CacheDir "ffmpeg-lgpl-extracted"
 $FFmpegBuildRoot = Join-Path $FFmpegExtractDir "ffmpeg-master-latest-win64-lgpl-shared"
 
@@ -210,6 +210,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
 }
 
-$OutputExe = Join-Path $DistDir "IVTV-v$AppVersion-Setup.exe"
+$OutputExe = Join-Path $DistDir "LeoTV-v$AppVersion-Setup.exe"
 $SizeMB = [Math]::Round((Get-Item $OutputExe).Length / 1MB, 2)
 Write-Host "`nSUCCESS! Installer built at: $OutputExe ($SizeMB MB)" -ForegroundColor Green

@@ -1,6 +1,6 @@
 {
-  "name": "IVTV 2.0 — Cinematic UK & Sky TV Player",
-  "short_name": "IVTV 2.0",
+  "name": "Leo TV — Italian Edition Live TV Player",
+  "short_name": "Leo TV",
   "description": "Cinematic UK & Sky TV Player with Live EPG TV Guide, UK Freeview, Favorites Watchlist, and 24/7 HD Streams.",
   "start_url": "/?theater=1",
   "scope": "/",

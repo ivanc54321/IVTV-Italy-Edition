@@ -1368,13 +1368,7 @@ class UIController {
     return [
       'bbc-one-uk',
       'itv1-uk',
-      'channel4',
       'channel5',
-      'e4-uk',
-      'more4-uk',
-      'film4-uk',
-      '4seven-uk',
-      'e4-extra-uk',
       'talktv-uk',
       'bbc-two-uk',
       'bbc-three-uk',

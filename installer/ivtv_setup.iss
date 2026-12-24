@@ -1,10 +1,10 @@
 ; IVTV 2.0 Final Windows Installer Script (Inno Setup 6)
 
-#define MyAppName "IVTV 2.0 Final"
+#define MyAppName "Leo TV"
 #ifndef MyAppVersion
   #define MyAppVersion "2.0.142"
 #endif
-#define MyAppPublisher "IVTV"
+#define MyAppPublisher "Leo TV"
 #define MyAppExeName "IVTV.exe"
 
 [Setup]
@@ -15,7 +15,7 @@ AppVerName={#MyAppName} v{#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=IVTV 2.0 Live TV and Media Player Setup
+VersionInfoDescription=Leo TV Italian Edition Live TV and Media Player Setup
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}.0
 VersionInfoCopyright=Copyright (c) 2026 IVTV
@@ -25,7 +25,7 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
-OutputBaseFilename=IVTV-v{#MyAppVersion}-Setup
+OutputBaseFilename=LeoTV-v{#MyAppVersion}-Setup
 SetupIconFile=..\assets\ivtv.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
