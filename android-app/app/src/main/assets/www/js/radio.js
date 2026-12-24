@@ -797,7 +797,18 @@ class IVTVRadioController {
       this.hls = null;
     }
 
-    const playUrl = station.playUrl || `/api/proxy/audio?url=${encodeURIComponent(station.streamUrl)}`;
+    const isItalyMode = window.ivtvPlayer
+      ? Boolean(window.ivtvPlayer.italyMode)
+      : (localStorage.getItem('ivtv_italy_mode') !== 'false');
+    const italyParam = isItalyMode ? '&italy=1' : '';
+    const defaultProxyPath = station.isHls
+      ? `/api/proxy/hls?url=${encodeURIComponent(station.streamUrl)}${italyParam}`
+      : `/api/proxy/audio?url=${encodeURIComponent(station.streamUrl)}${italyParam}`;
+    const playUrl = station.playUrl
+      ? (isItalyMode && station.playUrl.startsWith('/api/proxy/') && !station.playUrl.includes('italy=')
+          ? `${station.playUrl}${station.playUrl.includes('?') ? '&' : '?'}italy=1`
+          : station.playUrl)
+      : defaultProxyPath;
     this._updateStageMetadata(station, 'Connecting to live UK stream...');
     this._renderStationGrid(this.currentGenre === 'favorites' ? this.favorites : this.stations);
 

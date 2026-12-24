@@ -2899,6 +2899,8 @@ class IVTVRequestHandler(http.server.SimpleHTTPRequestHandler):
         if parsed.path == '/api/proxy/audio':
             params = urllib.parse.parse_qs(parsed.query)
             target_url = params.get('url', [''])[0]
+            italy_param = params.get('italy', [None])[0]
+            italy = get_italy_mode() if italy_param is None else (italy_param in ['1', 'true', 'yes'])
             if not target_url or not target_url.startswith(('http://', 'https://')):
                 self.send_response(400)
                 self.send_header('Content-Type', 'text/plain')
@@ -2907,12 +2909,41 @@ class IVTVRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(b'Invalid audio stream URL')
                 return
             upstream = None
+            last_err = None
+            audio_headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
+                'Accept': '*/*',
+                'Icy-MetaData': '0',
+            }
+            if italy:
+                audio_headers['Accept-Language'] = 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7'
             try:
-                req = urllib.request.Request(target_url, headers={
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
-                    'Accept': '*/*',
-                })
-                upstream = urllib.request.urlopen(req, timeout=12)
+                for attempt in range(2):
+                    try:
+                        req = urllib.request.Request(target_url, headers=audio_headers)
+                        upstream = urllib.request.urlopen(req, timeout=12)
+                        break
+                    except Exception as e:
+                        last_err = e
+                        if italy and attempt == 0:
+                            try:
+                                parsed_u = urllib.parse.urlparse(target_url)
+                                if parsed_u.hostname and not re.match(r'^\d+\.\d+\.\d+\.\d+$', parsed_u.hostname):
+                                    doh_ip = _resolve_doh(parsed_u.hostname)
+                                    if doh_ip:
+                                        netloc = f"{doh_ip}:{parsed_u.port}" if parsed_u.port else doh_ip
+                                        doh_target = urllib.parse.urlunparse(parsed_u._replace(netloc=netloc))
+                                        doh_headers = dict(audio_headers)
+                                        doh_headers['Host'] = parsed_u.netloc
+                                        req = urllib.request.Request(doh_target, headers=doh_headers)
+                                        upstream = urllib.request.urlopen(req, timeout=12)
+                                        break
+                            except Exception as doh_e:
+                                last_err = doh_e
+                            continue
+                        raise last_err
+                if upstream is None:
+                    raise last_err or Exception('Upstream audio connection failed')
                 ctype = upstream.headers.get('Content-Type') or 'audio/mpeg'
                 self.send_response(200)
                 self.send_header('Content-Type', ctype)

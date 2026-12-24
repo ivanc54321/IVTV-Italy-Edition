@@ -442,6 +442,15 @@
       </div>
     </section>
 
+    <!-- Homepage Sections Expand / Collapse Toggle -->
+    <div class="home-expand-bar">
+      <button type="button" class="home-expand-btn" id="home-sections-toggle-btn" aria-expanded="false" aria-controls="home-sections-collapse">
+        <span id="home-sections-toggle-label">Show All Channels</span>
+        <svg id="home-sections-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <div id="home-sections-collapse" class="home-sections-collapse" hidden>
     <!-- 0.5. SMART CHANNELS AI HUB (FOR YOU NOW + LIVE EPG BUCKETS + AI PROMPT ORGANIZER) -->
     <section class="content-section" id="smart-channels-section">
       <div class="container">
@@ -996,6 +1005,42 @@
         </div>
       </div>
     </section>
+    </div>
+
+    <script>
+      (function () {
+        var btn = document.getElementById('home-sections-toggle-btn');
+        var panel = document.getElementById('home-sections-collapse');
+        var label = document.getElementById('home-sections-toggle-label');
+        var icon = document.getElementById('home-sections-toggle-icon');
+        if (!btn || !panel) return;
+
+        function setExpanded(expanded) {
+          panel.hidden = !expanded;
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          btn.classList.toggle('is-expanded', expanded);
+          if (label) label.textContent = expanded ? 'Hide Channels' : 'Show All Channels';
+          if (icon) icon.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        btn.addEventListener('click', function () {
+          setExpanded(panel.hidden);
+        });
+
+        // Auto-expand when user navigates to a hidden homepage section from the menu
+        document.addEventListener('click', function (e) {
+          var navBtn = e.target.closest('[data-nav]');
+          if (!navBtn) return;
+          var target = navBtn.getAttribute('data-nav');
+          var hiddenNavs = ['us-tv', 'sky', 'freeview', 'most-viewed', 'radio', 'music', 'movies', 'youtube', 'local-media', 'favorites'];
+          if (hiddenNavs.indexOf(target) !== -1 && panel.hidden) {
+            setExpanded(true);
+          }
+        }, true);
+
+        window.ivtvSetHomeSectionsExpanded = setExpanded;
+      })();
+    </script>
 
   </main>
 
